@@ -1,0 +1,9 @@
+{
+  "name": "api",
+  "private": true,
+  "scripts": {
+    "dev": "poetry run uvicorn app.main:app --reload --port 8000",
+    "lint": "poetry run ruff check .",
+    "format": "poetry run ruff format ."
+  }
+}
