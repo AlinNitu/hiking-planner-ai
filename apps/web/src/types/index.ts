@@ -5,3 +5,17 @@
 export interface HealthResponse {
   status: string;
 }
+
+export interface Trail {
+  id: string;
+  name: string;
+  location: string;
+  distance: string;
+  elevation: string;
+  duration: string;
+  difficulty: "Easy" | "Moderate" | "Challenging";
+  image: string;
+  description: string;
+  whyFits: string;
+  safetyNotes: string[];
+}
