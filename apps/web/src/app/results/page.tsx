@@ -2,17 +2,66 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import TrailCard from "@/components/TrailCard";
-import { sampleTrails } from "@/data/trails";
-import { MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { fetchAPI } from "@/lib/api-client";
+import { MapPin, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import type { Trail, PlanResponse } from "@/types";
 
 function ResultsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const [trails, setTrails] = useState<Trail[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const location = searchParams.get("location");
+  const location = searchParams.get("location") ?? "";
+  const difficulty = searchParams.get("difficulty") ?? "";
+  const duration = searchParams.get("time") ?? "";
+  const sceneryParam = searchParams.get("scenery") ?? "";
+  const scenery = sceneryParam.split(",").filter(Boolean);
+  const latParam = searchParams.get("lat");
+  const lonParam = searchParams.get("lon");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchResults = async () => {
+      setLoading(true);
+      setError(null);
+
+      const body: Record<string, unknown> = { location, difficulty, duration, scenery };
+      if (latParam && lonParam) {
+        body.lat = parseFloat(latParam);
+        body.lon = parseFloat(lonParam);
+      }
+
+      try {
+        const data = await fetchAPI<PlanResponse>("/hikes/plan", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setTrails(data.trails);
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Failed to load recommendations");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchResults();
+    return () => controller.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location, difficulty, duration, sceneryParam]);
 
   useEffect(() => {
     const fetchSaved = async () => {
@@ -47,7 +96,7 @@ function ResultsContent() {
 
       setSaved((prev) => prev.filter((s) => s !== id));
     } else {
-      const trail = sampleTrails.find((t) => t.id === id);
+      const trail = trails.find((t) => t.id === id);
       if (!trail) return;
 
       await supabase.from("saved_hikes").insert({
@@ -60,6 +109,44 @@ function ResultsContent() {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3" />
+          <p className="text-sm">Finding trails for you...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center text-destructive">
+          <p className="text-sm">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (trails.length === 0) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-6">
+        <div className="text-center">
+          <MapPin className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+          <h2 className="text-xl font-display text-foreground mb-2">No hikes found</h2>
+          <p className="text-sm text-muted-foreground mb-6 max-w-md">
+            We couldn't find hiking trails near {location || "that location"}. Try a different location or broaden your search criteria.
+          </p>
+          <Button asChild>
+            <Link href="/plan">Try another search</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="pt-8 pb-16 px-6">
@@ -70,13 +157,13 @@ function ResultsContent() {
             </h1>
             <p className="text-muted-foreground font-body">
               {location
-                ? `We found ${sampleTrails.length} trails that match your preferences near ${location}.`
-                : `We found ${sampleTrails.length} trails that match your preferences.`}
+                ? `We found ${trails.length} trail${trails.length !== 1 ? "s" : ""} near ${location}.`
+                : `We found ${trails.length} trail${trails.length !== 1 ? "s" : ""} that match your preferences.`}
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
-            {sampleTrails.map((trail) => (
+            {trails.map((trail) => (
               <TrailCard
                 key={trail.id}
                 trail={trail}
@@ -91,7 +178,7 @@ function ResultsContent() {
             <div className="text-center text-muted-foreground">
               <MapPin className="h-10 w-10 mx-auto mb-3 opacity-40" />
               <p className="text-sm">Trail overview map</p>
-              <p className="text-xs mt-1">All {sampleTrails.length} recommended trails shown</p>
+              <p className="text-xs mt-1">All {trails.length} recommended trails shown</p>
             </div>
           </div>
         </div>

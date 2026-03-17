@@ -28,7 +28,8 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user && request.nextUrl.pathname.startsWith("/hikes")) {
+  // Protect only the saved hikes list, not individual trail detail pages
+  if (!user && request.nextUrl.pathname === "/hikes") {
     const url = request.nextUrl.clone();
     url.pathname = "/auth";
     return NextResponse.redirect(url);

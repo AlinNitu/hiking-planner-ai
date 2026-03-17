@@ -1,21 +1,53 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapPin } from "lucide-react";
+import { MapPin, Loader2 } from "lucide-react";
+import { useLocationSearch, type LocationSuggestion } from "@/hooks/use-location-search";
 
 const sceneryOptions = ["Lakes", "Waterfalls", "Forest", "Mountain views", "Wildlife"];
 
 export default function Planner() {
   const router = useRouter();
   const [location, setLocation] = useState("");
+  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [time, setTime] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [scenery, setScenery] = useState<string[]>([]);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  const { suggestions, loading: searchLoading } = useLocationSearch(location);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const selectSuggestion = (s: LocationSuggestion) => {
+    setLocation(s.label);
+    setCoords({ lat: s.lat, lon: s.lon });
+    setShowSuggestions(false);
+    setErrors((prev) => { const { location: _, ...rest } = prev; return rest; });
+  };
+
+  const handleLocationChange = (value: string) => {
+    setLocation(value);
+    setCoords(null); // clear coords when user edits manually
+    setShowSuggestions(true);
+    setErrors((prev) => { const { location: _, ...rest } = prev; return rest; });
+  };
 
   const toggleScenery = (item: string) => {
     setScenery((prev) =>
@@ -24,11 +56,24 @@ export default function Planner() {
   };
 
   const handleSubmit = () => {
+    const newErrors: Record<string, string> = {};
+    if (!location.trim()) newErrors.location = "Please enter a location.";
+    if (!time) newErrors.time = "Please select a duration.";
+    if (!difficulty) newErrors.difficulty = "Please choose a difficulty.";
+    if (!scenery.length) newErrors.scenery = "Please pick at least one scenery preference.";
+
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+
     const params = new URLSearchParams();
-    if (location) params.set("location", location);
-    if (time) params.set("time", time);
-    if (difficulty) params.set("difficulty", difficulty);
-    if (scenery.length) params.set("scenery", scenery.join(","));
+    params.set("location", location.trim());
+    params.set("time", time);
+    params.set("difficulty", difficulty);
+    params.set("scenery", scenery.join(","));
+    if (coords) {
+      params.set("lat", coords.lat.toString());
+      params.set("lon", coords.lon.toString());
+    }
     router.push(`/results?${params.toString()}`);
   };
 
@@ -51,22 +96,47 @@ export default function Planner() {
               <div className="bg-card rounded-2xl shadow-card p-8 space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="location" className="text-sm font-medium text-foreground">Location</Label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <div className="relative" ref={wrapperRef}>
+                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground z-10" />
                     <Input
                       id="location"
                       placeholder="Zurich, Switzerland"
                       value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="pl-10"
+                      onChange={(e) => handleLocationChange(e.target.value)}
+                      onFocus={() => { if (suggestions.length) setShowSuggestions(true); }}
+                      autoComplete="off"
+                      className={`pl-10 ${errors.location ? "border-destructive" : ""}`}
                     />
+                    {searchLoading && (
+                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
+                    )}
+
+                    {/* Suggestions dropdown */}
+                    {showSuggestions && suggestions.length > 0 && (
+                      <ul className="absolute z-50 top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg overflow-hidden">
+                        {suggestions.map((s, i) => (
+                          <li key={i}>
+                            <button
+                              type="button"
+                              className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors flex items-center gap-2"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => selectSuggestion(s)}
+                            >
+                              <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                              {s.label}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
+                  {errors.location && <p className="text-sm text-destructive">{errors.location}</p>}
                 </div>
 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium text-foreground">Available time</Label>
-                  <Select value={time} onValueChange={setTime}>
-                    <SelectTrigger>
+                  <Select value={time} onValueChange={(v) => { setTime(v); setErrors((prev) => { const { time: _, ...rest } = prev; return rest; }); }}>
+                    <SelectTrigger className={errors.time ? "border-destructive" : ""}>
                       <SelectValue placeholder="Select duration" />
                     </SelectTrigger>
                     <SelectContent>
@@ -76,6 +146,7 @@ export default function Planner() {
                       <SelectItem value="full">Full day</SelectItem>
                     </SelectContent>
                   </Select>
+                  {errors.time && <p className="text-sm text-destructive">{errors.time}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -84,7 +155,7 @@ export default function Planner() {
                     {["Easy", "Moderate", "Challenging"].map((d) => (
                       <button
                         key={d}
-                        onClick={() => setDifficulty(d)}
+                        onClick={() => { setDifficulty(d); setErrors((prev) => { const { difficulty: _, ...rest } = prev; return rest; }); }}
                         className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 border ${
                           difficulty === d
                             ? "bg-primary text-primary-foreground border-primary"
@@ -95,6 +166,7 @@ export default function Planner() {
                       </button>
                     ))}
                   </div>
+                  {errors.difficulty && <p className="text-sm text-destructive">{errors.difficulty}</p>}
                 </div>
 
                 <div className="space-y-2">
@@ -103,7 +175,7 @@ export default function Planner() {
                     {sceneryOptions.map((item) => (
                       <button
                         key={item}
-                        onClick={() => toggleScenery(item)}
+                        onClick={() => { toggleScenery(item); setErrors((prev) => { const { scenery: _, ...rest } = prev; return rest; }); }}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 border ${
                           scenery.includes(item)
                             ? "bg-primary text-primary-foreground border-primary"
@@ -114,6 +186,7 @@ export default function Planner() {
                       </button>
                     ))}
                   </div>
+                  {errors.scenery && <p className="text-sm text-destructive">{errors.scenery}</p>}
                 </div>
 
                 <Button size="lg" className="w-full" onClick={handleSubmit}>
