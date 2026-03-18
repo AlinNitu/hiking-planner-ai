@@ -23,17 +23,33 @@ function ResultsContent() {
   const duration = searchParams.get("time") ?? "";
   const sceneryParam = searchParams.get("scenery") ?? "";
   const scenery = sceneryParam.split(",").filter(Boolean);
+  const freeText = searchParams.get("free_text") ?? "";
   const latParam = searchParams.get("lat");
   const lonParam = searchParams.get("lon");
 
+  const cacheKey = `results:${location}|${difficulty}|${duration}|${sceneryParam}|${freeText}`;
+
   useEffect(() => {
+    // Check sessionStorage cache first
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached) {
+      try {
+        const data = JSON.parse(cached) as PlanResponse;
+        setTrails(data.trails);
+        setLoading(false);
+        return;
+      } catch {
+        sessionStorage.removeItem(cacheKey);
+      }
+    }
+
     const controller = new AbortController();
 
     const fetchResults = async () => {
       setLoading(true);
       setError(null);
 
-      const body: Record<string, unknown> = { location, difficulty, duration, scenery };
+      const body: Record<string, unknown> = { location, difficulty, duration, scenery, free_text: freeText };
       if (latParam && lonParam) {
         body.lat = parseFloat(latParam);
         body.lon = parseFloat(lonParam);
@@ -47,6 +63,7 @@ function ResultsContent() {
         });
         if (!controller.signal.aborted) {
           setTrails(data.trails);
+          sessionStorage.setItem(cacheKey, JSON.stringify(data));
         }
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -61,7 +78,7 @@ function ResultsContent() {
     fetchResults();
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location, difficulty, duration, sceneryParam]);
+  }, [cacheKey]);
 
   useEffect(() => {
     const fetchSaved = async () => {

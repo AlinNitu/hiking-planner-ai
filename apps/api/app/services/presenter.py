@@ -1,9 +1,16 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from app.models.hike import Trail
 from app.models.trail_candidate import ScoredTrail
 from app.services.scorer import (
     SAC_DIFFICULTY_MAP,
     _estimate_duration_hours,
 )
+
+if TYPE_CHECKING:
+    from app.services.ai_enricher import TrailEnrichment
 
 # Rotate placeholder images by difficulty
 _IMAGES_BY_DIFFICULTY: dict[str, str] = {
@@ -38,10 +45,10 @@ def _format_duration(hours: float | None) -> str:
     return f"{hours:.1f} hours"
 
 
-def _map_difficulty(sac_scale: str | None) -> str:
+def _map_difficulty(sac_scale: str | None, fallback: str = "Moderate") -> str:
     if sac_scale is None:
-        return "Moderate"  # default assumption
-    return SAC_DIFFICULTY_MAP.get(sac_scale, "Moderate")
+        return fallback
+    return SAC_DIFFICULTY_MAP.get(sac_scale, fallback)
 
 
 def _build_why_fits(scored: ScoredTrail, location: str) -> str:
@@ -97,16 +104,24 @@ def present_trails(
     scored_trails: list[ScoredTrail],
     location: str = "",
     top_n: int = 3,
+    enrichments: list[TrailEnrichment | None] | None = None,
+    requested_difficulty: str = "",
 ) -> list[Trail]:
     """Convert scored trail candidates into the API response Trail model."""
     results: list[Trail] = []
 
-    for scored in scored_trails[:top_n]:
+    # Use the user's requested difficulty as fallback for untagged trails
+    fallback_difficulty = requested_difficulty if requested_difficulty else "Moderate"
+
+    for i, scored in enumerate(scored_trails[:top_n]):
         candidate = scored.candidate
-        difficulty = _map_difficulty(candidate.sac_scale)
+        difficulty = _map_difficulty(candidate.sac_scale, fallback=fallback_difficulty)
         est_hours = _estimate_duration_hours(
             candidate.distance_km, candidate.elevation_gain_m
         )
+
+        # Use AI-enriched text if available, otherwise fall back to templates
+        enrichment = enrichments[i] if enrichments and i < len(enrichments) else None
 
         trail = Trail(
             id=candidate.source_id,
@@ -117,9 +132,21 @@ def present_trails(
             duration=_format_duration(est_hours),
             difficulty=difficulty,
             image=_IMAGES_BY_DIFFICULTY.get(difficulty, _DEFAULT_IMAGE),
-            description=f"A {difficulty.lower()} hiking trail near {location or 'your location'}.",
-            why_fits=_build_why_fits(scored, location),
-            safety_notes=_build_safety_notes(candidate),
+            description=(
+                enrichment.description
+                if enrichment and enrichment.description
+                else f"A {difficulty.lower()} hiking trail near {location or 'your location'}."
+            ),
+            why_fits=(
+                enrichment.why_fits
+                if enrichment and enrichment.why_fits
+                else _build_why_fits(scored, location)
+            ),
+            safety_notes=(
+                enrichment.safety_notes
+                if enrichment and enrichment.safety_notes
+                else _build_safety_notes(candidate)
+            ),
         )
         results.append(trail)
 

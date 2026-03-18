@@ -25,6 +25,7 @@ export interface PlanRequest {
   difficulty: string;
   duration: string;
   scenery: string[];
+  free_text?: string;
   lat?: number;
   lon?: number;
 }

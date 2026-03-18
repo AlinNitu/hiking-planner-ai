@@ -18,6 +18,7 @@ export default function Planner() {
   const [time, setTime] = useState("");
   const [difficulty, setDifficulty] = useState("");
   const [scenery, setScenery] = useState<string[]>([]);
+  const [freeText, setFreeText] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showSuggestions, setShowSuggestions] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -70,6 +71,7 @@ export default function Planner() {
     params.set("time", time);
     params.set("difficulty", difficulty);
     params.set("scenery", scenery.join(","));
+    if (freeText.trim()) params.set("free_text", freeText.trim());
     if (coords) {
       params.set("lat", coords.lat.toString());
       params.set("lon", coords.lon.toString());
@@ -187,6 +189,20 @@ export default function Planner() {
                     ))}
                   </div>
                   {errors.scenery && <p className="text-sm text-destructive">{errors.scenery}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="free-text" className="text-sm font-medium text-foreground">
+                    Anything else? <span className="text-muted-foreground font-normal">(optional)</span>
+                  </Label>
+                  <textarea
+                    id="free-text"
+                    placeholder="e.g. I want a photogenic trail with a great viewpoint, not too exposed..."
+                    value={freeText}
+                    onChange={(e) => setFreeText(e.target.value)}
+                    rows={3}
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  />
                 </div>
 
                 <Button size="lg" className="w-full" onClick={handleSubmit}>

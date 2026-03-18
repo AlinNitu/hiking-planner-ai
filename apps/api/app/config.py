@@ -10,6 +10,8 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     openai_api_key: str = ""
+    openai_model: str = "gpt-4o-mini"
+    ai_enrichment_enabled: bool = True
     cors_origins: str = "http://localhost:3000"
     overpass_url: str = "https://overpass-api.de/api/interpreter"
     nominatim_url: str = "https://nominatim.openstreetmap.org/search"

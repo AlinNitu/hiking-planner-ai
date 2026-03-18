@@ -6,6 +6,7 @@ class PlanRequest(BaseModel):
     difficulty: str = ""
     duration: str = ""
     scenery: list[str] = []
+    free_text: str = ""
     lat: float | None = None
     lon: float | None = None
 

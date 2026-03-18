@@ -18,6 +18,14 @@ DURATION_RANGES: dict[str, tuple[float, float]] = {
     "full": (6.0, 24.0),
 }
 
+# Hard max distance caps per duration (km) — eliminates absurdly long trails
+MAX_DISTANCE_KM: dict[str, float] = {
+    "2h": 10.0,
+    "4h": 18.0,
+    "6h": 25.0,
+    "full": 35.0,
+}
+
 # OSM tags → scenery categories
 SCENERY_TAG_MAP: dict[str, list[str]] = {
     "Lakes": [("natural", "water"), ("natural", "lake")],
@@ -106,6 +114,13 @@ def _score_completeness(candidate: TrailCandidate) -> float:
     return points
 
 
+def _get_difficulty(candidate: TrailCandidate) -> str | None:
+    """Map a candidate's sac_scale to our difficulty level, or None if unknown."""
+    if candidate.sac_scale is None:
+        return None
+    return SAC_DIFFICULTY_MAP.get(candidate.sac_scale)
+
+
 def score_candidates(
     candidates: list[TrailCandidate],
     difficulty: str = "",
@@ -114,6 +129,29 @@ def score_candidates(
 ) -> list[ScoredTrail]:
     """Score and rank trail candidates. Returns all candidates sorted by score."""
     scenery = scenery or []
+
+    # Hard-filter by difficulty: exclude trails that are tagged with a different level.
+    # Trails with unknown difficulty (no sac_scale) are kept as fallbacks.
+    if difficulty:
+        target = difficulty.lower()
+        filtered: list[TrailCandidate] = []
+        for c in candidates:
+            mapped = _get_difficulty(c)
+            if mapped is None or mapped.lower() == target:
+                filtered.append(c)
+        if len(filtered) >= 1:
+            candidates = filtered
+
+    # Hard-filter by max distance: remove trails that are too long for the time budget.
+    # Trails with unknown distance are kept (they'll be enriched or penalized later).
+    if duration and duration in MAX_DISTANCE_KM:
+        max_km = MAX_DISTANCE_KM[duration]
+        filtered = [
+            c for c in candidates
+            if c.distance_km is None or c.distance_km <= max_km
+        ]
+        if len(filtered) >= 1:
+            candidates = filtered
 
     scored: list[ScoredTrail] = []
     for candidate in candidates:
