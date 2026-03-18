@@ -16,6 +16,20 @@ export interface Trail {
   difficulty: "Easy" | "Moderate" | "Challenging";
   image: string;
   description: string;
-  whyFits: string;
-  safetyNotes: string[];
+  why_fits: string;
+  safety_notes: string[];
+}
+
+export interface PlanRequest {
+  location: string;
+  difficulty: string;
+  duration: string;
+  scenery: string[];
+  free_text?: string;
+  lat?: number;
+  lon?: number;
+}
+
+export interface PlanResponse {
+  trails: Trail[];
 }
