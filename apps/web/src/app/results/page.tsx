@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { fetchAPI } from "@/lib/api-client";
 import { MapPin, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import type { Trail, PlanResponse } from "@/types";
+import type { Trail, PlanResponse, LocationSuggestion } from "@/types";
 
 function ResultsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [trails, setTrails] = useState<Trail[]>([]);
+  const [suggestion, setSuggestion] = useState<LocationSuggestion | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,13 +22,12 @@ function ResultsContent() {
   const location = searchParams.get("location") ?? "";
   const difficulty = searchParams.get("difficulty") ?? "";
   const duration = searchParams.get("time") ?? "";
-  const sceneryParam = searchParams.get("scenery") ?? "";
-  const scenery = sceneryParam.split(",").filter(Boolean);
   const freeText = searchParams.get("free_text") ?? "";
+  const maxDriveKm = searchParams.get("max_drive_km") ?? "";
   const latParam = searchParams.get("lat");
   const lonParam = searchParams.get("lon");
 
-  const cacheKey = `results:${location}|${difficulty}|${duration}|${sceneryParam}|${freeText}`;
+  const cacheKey = `results:${location}|${difficulty}|${duration}|${freeText}|${maxDriveKm}`;
 
   useEffect(() => {
     // Check sessionStorage cache first
@@ -36,6 +36,7 @@ function ResultsContent() {
       try {
         const data = JSON.parse(cached) as PlanResponse;
         setTrails(data.trails);
+        setSuggestion(data.suggestion ?? null);
         setLoading(false);
         return;
       } catch {
@@ -49,7 +50,8 @@ function ResultsContent() {
       setLoading(true);
       setError(null);
 
-      const body: Record<string, unknown> = { location, difficulty, duration, scenery, free_text: freeText };
+      const body: Record<string, unknown> = { location, difficulty, duration, free_text: freeText };
+      if (maxDriveKm) body.max_drive_km = parseInt(maxDriveKm);
       if (latParam && lonParam) {
         body.lat = parseFloat(latParam);
         body.lon = parseFloat(lonParam);
@@ -63,6 +65,7 @@ function ResultsContent() {
         });
         if (!controller.signal.aborted) {
           setTrails(data.trails);
+          setSuggestion(data.suggestion ?? null);
           sessionStorage.setItem(cacheKey, JSON.stringify(data));
         }
       } catch (err) {
@@ -148,17 +151,57 @@ function ResultsContent() {
   }
 
   if (trails.length === 0) {
+    const handleSuggestionClick = () => {
+      if (!suggestion) return;
+      const params = new URLSearchParams();
+      params.set("location", suggestion.name);
+      params.set("time", duration);
+      if (difficulty) params.set("difficulty", difficulty);
+      if (freeText) params.set("free_text", freeText);
+      if (maxDriveKm) params.set("max_drive_km", maxDriveKm);
+      params.set("lat", suggestion.lat.toString());
+      params.set("lon", suggestion.lon.toString());
+      // Clear old cache for this search
+      sessionStorage.removeItem(cacheKey);
+      window.location.href = `/results?${params.toString()}`;
+    };
+
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <div className="text-center">
+        <div className="text-center max-w-md">
           <MapPin className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
           <h2 className="text-xl font-display text-foreground mb-2">No hikes found</h2>
-          <p className="text-sm text-muted-foreground mb-6 max-w-md">
-            We couldn't find hiking trails near {location || "that location"}. Try a different location or broaden your search criteria.
-          </p>
-          <Button asChild>
-            <Link href="/plan">Try another search</Link>
-          </Button>
+          {suggestion ? (
+            <>
+              <p className="text-sm text-muted-foreground mb-2">
+                We couldn't find hiking trails near your selected location. It looks like you may have selected the wrong "{location.split(",")[0]}".
+              </p>
+              <p className="text-sm text-muted-foreground mb-6">
+                Did you mean:
+              </p>
+              <button
+                onClick={handleSuggestionClick}
+                className="inline-flex items-center gap-2 px-5 py-3 bg-card rounded-xl shadow-card hover:shadow-card-hover transition-all mb-4 text-left"
+              >
+                <MapPin className="h-5 w-5 text-primary shrink-0" />
+                <span className="text-sm font-medium text-foreground">{suggestion.name}</span>
+              </button>
+              <div className="mt-4">
+                <Button variant="outline" asChild>
+                  <Link href="/plan">Or try a different search</Link>
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground mb-6">
+                We couldn't find hiking trails near {location || "that location"}. Try a different location or broaden your search criteria.
+              </p>
+              <Button asChild>
+                <Link href="/plan">Try another search</Link>
+              </Button>
+            </>
+          )}
         </div>
       </div>
     );
@@ -174,8 +217,8 @@ function ResultsContent() {
             </h1>
             <p className="text-muted-foreground font-body">
               {location
-                ? `We found ${trails.length} trail${trails.length !== 1 ? "s" : ""} near ${location}.`
-                : `We found ${trails.length} trail${trails.length !== 1 ? "s" : ""} that match your preferences.`}
+                ? `Here are our top ${trails.length} recommendation${trails.length !== 1 ? "s" : ""} near ${location}.`
+                : `Here are our top ${trails.length} recommendation${trails.length !== 1 ? "s" : ""} based on your preferences.`}
             </p>
           </div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import {
   MapPin,
@@ -11,10 +12,13 @@ import {
   Bookmark,
   ArrowLeft,
   AlertTriangle,
+  Lightbulb,
   ExternalLink,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Trail } from "@/types";
+
+const TrailMap = dynamic(() => import("@/components/TrailMap"), { ssr: false });
 
 const difficultyColor: Record<Trail["difficulty"], string> = {
   Easy: "text-primary",
@@ -136,6 +140,11 @@ export default function HikeDetailPage() {
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        {trail.image_attribution && (
+          <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm rounded px-2 py-1">
+            <p className="text-[10px] text-white/70">{trail.image_attribution}</p>
+          </div>
+        )}
         <div className="absolute bottom-6 left-6 right-6">
           <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium mb-3 ${difficultyBg[trail.difficulty]}`}>
             {trail.difficulty}
@@ -158,6 +167,56 @@ export default function HikeDetailPage() {
             <ArrowLeft className="h-4 w-4" />
             Back to results
           </button>
+
+          {/* Trail map or no-map fallback */}
+          {trail.has_map && trail.waypoints && trail.waypoints.length > 0 ? (
+            <div className="mb-8">
+              <TrailMap waypoints={trail.waypoints} routePolyline={trail.route_polyline} className="h-[350px] shadow-card rounded-t-xl rounded-b-none" />
+              <div className="bg-card border border-t-0 border-border rounded-b-xl shadow-card px-5 py-4">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p className="text-sm text-muted-foreground">
+                      This route is generated from OpenStreetMap data and may not reflect the actual hiking trail.
+                      For accurate directions, verify with a local map or check the route on Google Maps.
+                    </p>
+                    {trail.waypoints.length >= 2 && (
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&origin=${trail.waypoints[0].lat},${trail.waypoints[0].lon}&destination=${trail.waypoints[trail.waypoints.length - 1].lat},${trail.waypoints[trail.waypoints.length - 1].lon}&travelmode=walking`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 mt-2 text-sm font-medium text-primary hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Open walking directions on Google Maps
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-8 bg-card rounded-xl shadow-card p-6">
+              <div className="flex items-start gap-3">
+                <MapPin className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <h3 className="text-sm font-medium text-foreground mb-1">Map not available</h3>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    We couldn't generate a map for this trail. You can check the route on Google Maps for accurate directions.
+                  </p>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trail.name + " " + trail.location)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Search on Google Maps
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Stats row */}
           <div className="grid grid-cols-3 gap-4 mb-8">
@@ -189,6 +248,24 @@ export default function HikeDetailPage() {
             <h2 className="font-display text-lg text-foreground mb-3">Why this trail fits</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">{trail.why_fits}</p>
           </div>
+
+          {/* Practical tips */}
+          {trail.practical_tips && trail.practical_tips.length > 0 && (
+            <div className="bg-card rounded-xl shadow-card p-6 mb-6">
+              <h2 className="font-display text-lg text-foreground mb-3 flex items-center gap-2">
+                <Lightbulb className="h-5 w-5 text-primary" />
+                Practical tips
+              </h2>
+              <ul className="space-y-2">
+                {trail.practical_tips.map((tip, i) => (
+                  <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Safety notes */}
           {trail.safety_notes.length > 0 && (

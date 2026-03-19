@@ -1,16 +1,9 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
 from app.models.hike import Trail
 from app.models.trail_candidate import ScoredTrail
 from app.services.scorer import (
     SAC_DIFFICULTY_MAP,
     _estimate_duration_hours,
 )
-
-if TYPE_CHECKING:
-    from app.services.ai_enricher import TrailEnrichment
 
 # Rotate placeholder images by difficulty
 _IMAGES_BY_DIFFICULTY: dict[str, str] = {
@@ -52,7 +45,6 @@ def _map_difficulty(sac_scale: str | None, fallback: str = "Moderate") -> str:
 
 
 def _build_why_fits(scored: ScoredTrail, location: str) -> str:
-    """Build a human-readable explanation of why this trail was recommended."""
     reasons: list[str] = []
     candidate = scored.candidate
     breakdown = scored.score_breakdown
@@ -66,9 +58,6 @@ def _build_why_fits(scored: ScoredTrail, location: str) -> str:
         if est:
             reasons.append(f"estimated {_format_duration(est)} fits your timeframe")
 
-    if breakdown.get("scenery", 0) >= 0.5:
-        reasons.append("matches your scenery preferences")
-
     if location:
         reasons.append(f"near {location}")
 
@@ -78,7 +67,6 @@ def _build_why_fits(scored: ScoredTrail, location: str) -> str:
 
 
 def _build_safety_notes(candidate) -> list[str]:
-    """Generate basic safety notes from trail metadata."""
     notes: list[str] = []
     difficulty = _map_difficulty(candidate.sac_scale)
 
@@ -104,24 +92,21 @@ def present_trails(
     scored_trails: list[ScoredTrail],
     location: str = "",
     top_n: int = 3,
-    enrichments: list[TrailEnrichment | None] | None = None,
     requested_difficulty: str = "",
 ) -> list[Trail]:
-    """Convert scored trail candidates into the API response Trail model."""
-    results: list[Trail] = []
+    """Convert scored trail candidates into the API response Trail model.
 
-    # Use the user's requested difficulty as fallback for untagged trails
+    Used only by the OSM fallback pipeline. The LLM pipeline builds Trail objects directly.
+    """
+    results: list[Trail] = []
     fallback_difficulty = requested_difficulty if requested_difficulty else "Moderate"
 
-    for i, scored in enumerate(scored_trails[:top_n]):
+    for scored in scored_trails[:top_n]:
         candidate = scored.candidate
         difficulty = _map_difficulty(candidate.sac_scale, fallback=fallback_difficulty)
         est_hours = _estimate_duration_hours(
             candidate.distance_km, candidate.elevation_gain_m
         )
-
-        # Use AI-enriched text if available, otherwise fall back to templates
-        enrichment = enrichments[i] if enrichments and i < len(enrichments) else None
 
         trail = Trail(
             id=candidate.source_id,
@@ -132,21 +117,9 @@ def present_trails(
             duration=_format_duration(est_hours),
             difficulty=difficulty,
             image=_IMAGES_BY_DIFFICULTY.get(difficulty, _DEFAULT_IMAGE),
-            description=(
-                enrichment.description
-                if enrichment and enrichment.description
-                else f"A {difficulty.lower()} hiking trail near {location or 'your location'}."
-            ),
-            why_fits=(
-                enrichment.why_fits
-                if enrichment and enrichment.why_fits
-                else _build_why_fits(scored, location)
-            ),
-            safety_notes=(
-                enrichment.safety_notes
-                if enrichment and enrichment.safety_notes
-                else _build_safety_notes(candidate)
-            ),
+            description=f"A {difficulty.lower()} hiking trail near {location or 'your location'}.",
+            why_fits=_build_why_fits(scored, location),
+            safety_notes=_build_safety_notes(candidate),
         )
         results.append(trail)
 

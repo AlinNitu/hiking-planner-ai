@@ -8,5 +8,4 @@ router = APIRouter(prefix="/hikes", tags=["hikes"])
 
 @router.post("/plan", response_model=PlanResponse)
 async def create_plan(request: PlanRequest) -> PlanResponse:
-    trails = await plan_hike(request)
-    return PlanResponse(trails=trails)
+    return await plan_hike(request)

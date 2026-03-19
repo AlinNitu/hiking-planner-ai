@@ -5,10 +5,16 @@ class PlanRequest(BaseModel):
     location: str = ""
     difficulty: str = ""
     duration: str = ""
-    scenery: list[str] = []
     free_text: str = ""
+    max_drive_km: int | None = None
     lat: float | None = None
     lon: float | None = None
+
+
+class WaypointModel(BaseModel):
+    name: str
+    lat: float
+    lon: float
 
 
 class Trail(BaseModel):
@@ -23,7 +29,19 @@ class Trail(BaseModel):
     description: str
     why_fits: str
     safety_notes: list[str]
+    practical_tips: list[str] = []
+    image_attribution: str = ""
+    has_map: bool = True
+    waypoints: list[WaypointModel] = []
+    route_polyline: list[list[float]] = []  # detailed route: [[lon, lat], ...]
+
+
+class LocationSuggestion(BaseModel):
+    name: str
+    lat: float
+    lon: float
 
 
 class PlanResponse(BaseModel):
     trails: list[Trail]
+    suggestion: LocationSuggestion | None = None
