@@ -41,11 +41,9 @@ async def route_waypoints(
         if not coordinates:
             return None
 
-        # BRouter returns [lon, lat, elevation] — keep just [lon, lat] for consistency
-        result = [[c[0], c[1]] for c in coordinates]
-
-        logger.info("BRouter returned hiking route with %d points", len(result))
-        return result
+        # BRouter returns [lon, lat, elevation] — keep all three
+        logger.info("BRouter returned hiking route with %d points", len(coordinates))
+        return coordinates
 
     except Exception:
         logger.exception("BRouter routing failed")

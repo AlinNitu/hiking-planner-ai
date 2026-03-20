@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
+import ElevationProfile from "@/components/ElevationProfile";
+import { Input } from "@/components/ui/input";
 import {
   MapPin,
   Clock,
@@ -14,17 +16,15 @@ import {
   AlertTriangle,
   Lightbulb,
   ExternalLink,
+  MessageCircle,
+  Send,
+  Loader2,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import type { Trail } from "@/types";
+import { fetchAPI } from "@/lib/api-client";
+import type { Trail, QAEntry, TrailAskResponse } from "@/types";
 
 const TrailMap = dynamic(() => import("@/components/TrailMap"), { ssr: false });
-
-const difficultyColor: Record<Trail["difficulty"], string> = {
-  Easy: "text-primary",
-  Moderate: "text-accent",
-  Challenging: "text-destructive",
-};
 
 const difficultyBg: Record<Trail["difficulty"], string> = {
   Easy: "bg-primary/10 text-primary",
@@ -177,20 +177,21 @@ export default function HikeDetailPage() {
                   <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="text-sm text-muted-foreground">
-                      This route is generated from OpenStreetMap data and may not reflect the actual hiking trail.
-                      For accurate directions, verify with a local map or check the route on Google Maps.
+                      This route is approximate. For accurate directions, verify with a local map or check the route on Google Maps.
                     </p>
-                    {trail.waypoints.length >= 2 && (
-                      <a
-                        href={`https://www.google.com/maps/dir/?api=1&origin=${trail.waypoints[0].lat},${trail.waypoints[0].lon}&destination=${trail.waypoints[trail.waypoints.length - 1].lat},${trail.waypoints[trail.waypoints.length - 1].lon}&travelmode=walking`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 mt-2 text-sm font-medium text-primary hover:underline"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Open walking directions on Google Maps
-                      </a>
-                    )}
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+                      {trail.waypoints.length >= 2 && (
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&origin=${trail.waypoints[0].lat},${trail.waypoints[0].lon}&destination=${trail.waypoints[trail.waypoints.length - 1].lat},${trail.waypoints[trail.waypoints.length - 1].lon}&travelmode=walking`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Open walking directions on Google Maps
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -202,7 +203,7 @@ export default function HikeDetailPage() {
                 <div className="flex-1">
                   <h3 className="text-sm font-medium text-foreground mb-1">Map not available</h3>
                   <p className="text-sm text-muted-foreground mb-3">
-                    We couldn't generate a map for this trail. You can check the route on Google Maps for accurate directions.
+                    We couldn't generate a map for this trail. You can check the route on Google Maps instead.
                   </p>
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trail.name + " " + trail.location)}`}
@@ -216,6 +217,11 @@ export default function HikeDetailPage() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Elevation profile */}
+          {trail.route_polyline && trail.route_polyline.length > 0 && (
+            <ElevationProfile routePolyline={trail.route_polyline} className="mb-8" />
           )}
 
           {/* Stats row */}
@@ -300,8 +306,108 @@ export default function HikeDetailPage() {
               </Button>
             )}
           </div>
+
+          {/* Ask about this trail */}
+          <TrailQA trail={trail} />
         </div>
       </div>
+    </div>
+  );
+}
+
+function TrailQA({ trail }: { trail: Trail }) {
+  const [history, setHistory] = useState<QAEntry[]>([]);
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const handleAsk = async () => {
+    const q = question.trim();
+    if (!q || asking) return;
+
+    setQuestion("");
+    setAsking(true);
+
+    try {
+      const trailContext = {
+        name: trail.name,
+        location: trail.location,
+        difficulty: trail.difficulty,
+        distance: trail.distance,
+        elevation: trail.elevation,
+        duration: trail.duration,
+        description: trail.description,
+        why_fits: trail.why_fits,
+        safety_notes: trail.safety_notes,
+        practical_tips: trail.practical_tips,
+      };
+
+      const data = await fetchAPI<TrailAskResponse>("/hikes/ask", {
+        method: "POST",
+        body: JSON.stringify({
+          trail: trailContext,
+          question: q,
+          history,
+        }),
+      });
+
+      setHistory((prev) => [...prev, { question: q, answer: data.answer }]);
+    } catch {
+      setHistory((prev) => [...prev, { question: q, answer: "Sorry, something went wrong. Please try again." }]);
+    } finally {
+      setAsking(false);
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+    }
+  };
+
+  return (
+    <div className="mt-8 bg-card rounded-xl shadow-card p-6">
+      <h2 className="font-display text-lg text-foreground mb-4 flex items-center gap-2">
+        <MessageCircle className="h-5 w-5 text-primary" />
+        Ask about this trail
+      </h2>
+
+      {/* Q&A history */}
+      {history.length > 0 && (
+        <div className="space-y-4 mb-4">
+          {history.map((entry, i) => (
+            <div key={i} className="space-y-2">
+              <div className="flex items-start gap-2">
+                <span className="text-xs font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5 shrink-0 mt-0.5">You</span>
+                <p className="text-sm text-foreground">{entry.question}</p>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-xs font-medium text-muted-foreground bg-muted rounded px-1.5 py-0.5 shrink-0 mt-0.5">AI</span>
+                <p className="text-sm text-muted-foreground leading-relaxed">{entry.answer}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Loading indicator */}
+      {asking && (
+        <div className="flex items-center gap-2 mb-4 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <p className="text-sm">Thinking...</p>
+        </div>
+      )}
+
+      {/* Input */}
+      <div className="flex gap-2">
+        <Input
+          placeholder="Ask anything about this trail..."
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") handleAsk(); }}
+          disabled={asking}
+          className="flex-1"
+        />
+        <Button size="icon" onClick={handleAsk} disabled={asking || !question.trim()}>
+          <Send className="h-4 w-4" />
+        </Button>
+      </div>
+      <div ref={bottomRef} />
     </div>
   );
 }

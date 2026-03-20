@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,10 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MapPin, Loader2 } from "lucide-react";
 import { useLocationSearch, type LocationSuggestion } from "@/hooks/use-location-search";
 
+const TrailMap = dynamic(() => import("@/components/TrailMap"), { ssr: false });
+
 export default function Planner() {
   const router = useRouter();
   const [location, setLocation] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number }>({ lat: 44.4268, lon: 26.1025 }); // Bucharest default
   const [maxDrive, setMaxDrive] = useState("");
   const [time, setTime] = useState("");
   const [difficulty, setDifficulty] = useState("");
@@ -22,6 +26,16 @@ export default function Planner() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const { suggestions, loading: searchLoading } = useLocationSearch(location);
+
+  // Get user's location for the map preview
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setMapCenter({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+        () => {} // silently fall back to Bucharest
+      );
+    }
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -78,7 +92,7 @@ export default function Planner() {
               Plan your hike
             </h1>
             <p className="text-muted-foreground font-body">
-              Tell us what you're looking for and we'll find the perfect trail.
+              Tell us where you want to go, how much time you have, and describe your ideal hike. The more details you share, the better our recommendations.
             </p>
           </div>
 
@@ -206,14 +220,17 @@ export default function Planner() {
               </div>
             </div>
 
-            {/* Map placeholder */}
+            {/* Map preview */}
             <div className="lg:col-span-2 hidden lg:block">
-              <div className="bg-muted rounded-2xl h-full min-h-[400px] flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <MapPin className="h-10 w-10 mx-auto mb-3 opacity-40" />
-                  <p className="text-sm">Map preview</p>
-                  <p className="text-xs mt-1">Enter a location to see the area</p>
-                </div>
+              <div className="rounded-2xl overflow-hidden h-full min-h-[400px] shadow-card">
+                <TrailMap
+                  waypoints={[{
+                    name: coords ? location : "Your location",
+                    lat: coords ? coords.lat : mapCenter.lat,
+                    lon: coords ? coords.lon : mapCenter.lon,
+                  }]}
+                  className="h-full"
+                />
               </div>
             </div>
           </div>

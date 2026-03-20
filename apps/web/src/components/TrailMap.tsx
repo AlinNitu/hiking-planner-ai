@@ -38,6 +38,10 @@ function FitBounds({ positions }: { positions: [number, number][] }) {
 
   useEffect(() => {
     if (positions.length === 0) return;
+    if (positions.length === 1) {
+      map.setView(positions[0], 13);
+      return;
+    }
     const bounds = L.latLngBounds(positions);
     map.fitBounds(bounds, { padding: [40, 40] });
   }, [map, positions]);

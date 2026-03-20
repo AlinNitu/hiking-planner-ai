@@ -34,7 +34,7 @@ class Trail(BaseModel):
     image_attribution: str = ""
     has_map: bool = True
     waypoints: list[WaypointModel] = []
-    route_polyline: list[list[float]] = []  # detailed route: [[lon, lat], ...]
+    route_polyline: list[list[float]] = []  # detailed route: [[lon, lat, elevation?], ...]
 
 
 class LocationSuggestion(BaseModel):

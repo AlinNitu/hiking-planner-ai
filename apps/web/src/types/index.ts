@@ -52,3 +52,12 @@ export interface PlanResponse {
   trails: Trail[];
   suggestion?: LocationSuggestion;
 }
+
+export interface QAEntry {
+  question: string;
+  answer: string;
+}
+
+export interface TrailAskResponse {
+  answer: string;
+}

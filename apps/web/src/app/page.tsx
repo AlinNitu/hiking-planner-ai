@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Compass, Map, Bookmark } from "lucide-react";
 
 const steps = [
-  { icon: Compass, title: "Describe your hike", description: "Tell us your location, available time, and what scenery you love." },
-  { icon: Map, title: "AI finds the best trails", description: "Our AI matches you with trails that fit your preferences perfectly." },
-  { icon: Bookmark, title: "Save your favorites", description: "Build your personal collection of dream hikes to explore." },
+  { icon: Compass, title: "Describe your ideal hike", description: "Pick a location, set your available time, and describe what you're looking for in your own words." },
+  { icon: Map, title: "AI recommends the best trails", description: "Our AI finds real trails that match your preferences, with maps, elevation profiles, and practical tips." },
+  { icon: Bookmark, title: "Save and explore", description: "Save your favorite recommendations and ask follow-up questions about any trail." },
 ];
 
 const exampleHikes = [
@@ -30,7 +30,7 @@ export default function Landing() {
             Plan your perfect hike with AI
           </h1>
           <p className="text-lg md:text-xl text-primary-foreground/80 mb-10 font-body leading-relaxed">
-            Tell us where you want to go and how much time you have. We'll suggest the best hikes for you.
+            No more scrolling through endless trail lists. Just describe what you want, and let AI do the searching.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button variant="hero" size="xl" asChild>
