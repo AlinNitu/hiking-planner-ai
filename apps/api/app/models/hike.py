@@ -7,6 +7,7 @@ class PlanRequest(BaseModel):
     duration: str = ""
     free_text: str = ""
     max_drive_km: int | None = None
+    exclude_trails: list[str] = []
     lat: float | None = None
     lon: float | None = None
 

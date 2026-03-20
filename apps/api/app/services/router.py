@@ -5,49 +5,50 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-OSRM_BASE_URL = "https://routing.openstreetmap.de/routed-foot/route/v1/foot"
+BROUTER_URL = "https://brouter.de/brouter"
 
 
 async def route_waypoints(
     waypoints: list[tuple[float, float]],
 ) -> list[list[float]] | None:
-    """Route a list of (lat, lon) waypoints through OSRM and return a detailed polyline.
+    """Route a list of (lat, lon) waypoints through BRouter's hiking profile.
 
     Returns a list of [lon, lat] coordinate pairs (GeoJSON order), or None if routing fails.
     """
     if len(waypoints) < 2:
         return None
 
-    # OSRM expects coordinates as lon,lat pairs separated by semicolons
-    coords_str = ";".join(f"{lon},{lat}" for lat, lon in waypoints)
-    url = f"{OSRM_BASE_URL}/{coords_str}"
+    # BRouter expects lon,lat pairs separated by |
+    lonlats = "|".join(f"{lon},{lat}" for lat, lon in waypoints)
 
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url, params={
-                "overview": "full",
-                "geometries": "geojson",
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.get(BROUTER_URL, params={
+                "lonlats": lonlats,
+                "profile": "hiking-mountain",
+                "alternativeidx": "0",
+                "format": "geojson",
             })
             resp.raise_for_status()
 
         data = resp.json()
-        if data.get("code") != "Ok":
-            logger.warning("OSRM returned non-Ok code: %s", data.get("code"))
+        features = data.get("features", [])
+        if not features:
+            logger.warning("BRouter returned no features")
             return None
 
-        routes = data.get("routes", [])
-        if not routes:
-            return None
-
-        coordinates = routes[0].get("geometry", {}).get("coordinates", [])
+        coordinates = features[0].get("geometry", {}).get("coordinates", [])
         if not coordinates:
             return None
 
-        logger.info("OSRM returned route with %d points", len(coordinates))
-        return coordinates
+        # BRouter returns [lon, lat, elevation] — keep just [lon, lat] for consistency
+        result = [[c[0], c[1]] for c in coordinates]
+
+        logger.info("BRouter returned hiking route with %d points", len(result))
+        return result
 
     except Exception:
-        logger.exception("OSRM routing failed")
+        logger.exception("BRouter routing failed")
         return None
 
 

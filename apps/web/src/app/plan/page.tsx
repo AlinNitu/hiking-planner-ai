@@ -166,7 +166,7 @@ export default function Planner() {
                 {/* Describe your ideal hike — the main input */}
                 <div className="space-y-2">
                   <Label htmlFor="free-text" className="text-sm font-medium text-foreground">
-                    Describe your ideal hike
+                    Describe your ideal hike <span className="text-muted-foreground font-normal">(write in your preferred language and we'll reply in it)</span>
                   </Label>
                   <textarea
                     id="free-text"

@@ -38,6 +38,7 @@ You receive the user's hiking preferences and must recommend exactly 5 real hiki
 - If you're unsure about exact numbers, provide reasonable estimates.
 - Write vivid but honest descriptions. Do not exaggerate or fabricate features.
 - Write in second person ("you'll find...", "the trail takes you...").
+- ALWAYS respond in the same language the user used in their free-text description. If the user wrote their description in Romanian, ALL text fields (description, why_fits, safety_notes, practical_tips) must be in Romanian. If they wrote in English, respond in English. Ignore the language of the structured fields (location, difficulty) — only the free-text determines the response language. Trail names and place names should stay in the local language.
 - If the user wrote free-text preferences, treat those as the PRIMARY guide for your selection.
 
 ## For each trail provide:
@@ -79,6 +80,9 @@ def _build_user_prompt(request: PlanRequest) -> str:
         parts.append(f"Available time: {duration_labels.get(request.duration, request.duration)}")
     if request.free_text:
         parts.append(f"\nThe user describes what they want:\n\"{request.free_text}\"")
+    if request.exclude_trails:
+        trails_list = ", ".join(f'"{t}"' for t in request.exclude_trails)
+        parts.append(f"\nDo NOT recommend these trails — the user has already seen them: {trails_list}")
 
     user_input = "\n".join(parts)
 

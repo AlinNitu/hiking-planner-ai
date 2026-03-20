@@ -37,6 +37,7 @@ export interface PlanRequest {
   difficulty?: string;
   free_text?: string;
   max_drive_km?: number;
+  exclude_trails?: string[];
   lat?: number;
   lon?: number;
 }

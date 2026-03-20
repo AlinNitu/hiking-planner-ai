@@ -17,6 +17,8 @@ function ResultsContent() {
   const [suggestion, setSuggestion] = useState<LocationSuggestion | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const location = searchParams.get("location") ?? "";
@@ -34,9 +36,10 @@ function ResultsContent() {
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
       try {
-        const data = JSON.parse(cached) as PlanResponse;
+        const data = JSON.parse(cached) as PlanResponse & { hasMore?: boolean };
         setTrails(data.trails);
         setSuggestion(data.suggestion ?? null);
+        setHasMore(data.hasMore ?? true);
         setLoading(false);
         return;
       } catch {
@@ -126,6 +129,38 @@ function ResultsContent() {
       });
 
       setSaved((prev) => [...prev, id]);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+
+    const excludeNames = trails.map((t) => t.name);
+    const body: Record<string, unknown> = {
+      location, difficulty, duration,
+      free_text: freeText,
+      exclude_trails: excludeNames,
+    };
+    if (maxDriveKm) body.max_drive_km = parseInt(maxDriveKm);
+    if (latParam && lonParam) {
+      body.lat = parseFloat(latParam);
+      body.lon = parseFloat(lonParam);
+    }
+
+    try {
+      const data = await fetchAPI<PlanResponse>("/hikes/plan", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+
+      const combined = [...trails, ...data.trails];
+      setTrails(combined);
+      setHasMore(false);
+      sessionStorage.setItem(cacheKey, JSON.stringify({ trails: combined, hasMore: false }));
+    } catch {
+      setHasMore(false);
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -222,7 +257,7 @@ function ResultsContent() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
             {trails.map((trail) => (
               <TrailCard
                 key={trail.id}
@@ -233,14 +268,26 @@ function ResultsContent() {
             ))}
           </div>
 
-          {/* Map placeholder */}
-          <div className="bg-muted rounded-2xl h-64 flex items-center justify-center">
-            <div className="text-center text-muted-foreground">
-              <MapPin className="h-10 w-10 mx-auto mb-3 opacity-40" />
-              <p className="text-sm">Trail overview map</p>
-              <p className="text-xs mt-1">All {trails.length} recommended trails shown</p>
+          {/* Show more button */}
+          {hasMore && (
+            <div className="text-center mb-12">
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={loadingMore}
+                onClick={handleLoadMore}
+              >
+                {loadingMore ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Finding more trails...
+                  </>
+                ) : (
+                  "Show more recommendations"
+                )}
+              </Button>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
