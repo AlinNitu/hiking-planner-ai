@@ -239,18 +239,18 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
 
           {/* Stats row */}
           <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-8">
-            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
-              <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
+            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center border-t-2 border-primary/40">
+              <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-primary/60 mx-auto mb-1" />
               <p className="text-base sm:text-lg font-display text-foreground">{trail.distance}</p>
               <p className="text-[10px] sm:text-xs text-muted-foreground">Distance</p>
             </div>
-            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
-              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
+            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center border-t-2 border-accent/40">
+              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-accent/60 mx-auto mb-1" />
               <p className="text-base sm:text-lg font-display text-foreground">{trail.elevation}</p>
               <p className="text-[10px] sm:text-xs text-muted-foreground">Elevation</p>
             </div>
-            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
-              <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
+            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center border-t-2 border-blue-400/40">
+              <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-blue-400/60 mx-auto mb-1" />
               <p className="text-base sm:text-lg font-display text-foreground">{trail.duration}</p>
               <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
             </div>
@@ -289,12 +289,12 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
 
           {/* Description */}
           <div className="bg-card rounded-xl shadow-card p-6 mb-6">
-            <h2 className="font-display text-lg text-foreground mb-3">About this trail</h2>
+            <h2 className="font-display text-lg text-foreground mb-3 section-accent">About this trail</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">{trail.description}</p>
           </div>
 
           {/* Why it fits */}
-          <div className="bg-primary/5 rounded-xl p-6 mb-6">
+          <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl p-6 mb-6 border border-primary/10">
             <h2 className="font-display text-lg text-foreground mb-3">Why this trail fits</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">{trail.why_fits}</p>
           </div>

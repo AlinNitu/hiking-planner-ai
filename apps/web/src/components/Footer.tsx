@@ -19,7 +19,6 @@ const Footer = () => {
             <h4 className="font-body font-semibold text-sm text-foreground mb-4">Explore</h4>
             <div className="flex flex-col gap-2">
               <Link href="/plan" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Plan a Hike</Link>
-              <Link href="/results" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Browse Trails</Link>
               <Link href="/hikes" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Saved Hikes</Link>
             </div>
           </div>

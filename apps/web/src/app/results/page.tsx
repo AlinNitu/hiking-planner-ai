@@ -37,10 +37,35 @@ function LoadingProgress() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center">
-      <div className="text-center text-muted-foreground">
-        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
-        <p className="text-sm transition-opacity duration-300">{LOADING_STEPS[step]}</p>
+    <div className="min-h-screen bg-background">
+      <div className="pt-8 pb-16 px-6">
+        <div className="container mx-auto max-w-5xl">
+          <div className="text-center mb-12">
+            <div className="h-10 w-80 bg-muted rounded-lg mx-auto mb-3 animate-pulse" />
+            <div className="flex items-center justify-center gap-2 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <p className="text-sm">{LOADING_STEPS[step]}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="bg-card rounded-xl overflow-hidden shadow-card border border-border/40">
+                <div className="h-52 bg-muted animate-pulse" />
+                <div className="p-5 space-y-3">
+                  <div className="h-6 w-3/4 bg-muted rounded animate-pulse" />
+                  <div className="h-4 w-1/2 bg-muted rounded animate-pulse" />
+                  <div className="flex gap-4">
+                    <div className="h-4 w-16 bg-muted rounded animate-pulse" />
+                    <div className="h-4 w-16 bg-muted rounded animate-pulse" />
+                    <div className="h-4 w-16 bg-muted rounded animate-pulse" />
+                  </div>
+                  <div className="h-16 w-full bg-muted rounded animate-pulse" />
+                  <div className="h-9 w-24 bg-muted rounded-md animate-pulse" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

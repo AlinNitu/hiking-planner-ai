@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    --background: 40 33% 98%;
+    --background: 140 20% 97%;
     --foreground: 150 10% 15%;
 
     --card: 0 0% 100%;
@@ -39,8 +39,8 @@
     --font-display: 'DM Serif Display', serif;
     --font-body: 'DM Sans', sans-serif;
 
-    --shadow-card: 0 1px 3px 0 hsl(150 10% 15% / 0.04), 0 4px 16px -2px hsl(150 10% 15% / 0.06);
-    --shadow-card-hover: 0 4px 12px 0 hsl(150 10% 15% / 0.08), 0 8px 32px -4px hsl(150 10% 15% / 0.1);
+    --shadow-card: 0 1px 2px hsl(150 10% 15% / 0.04), 0 4px 12px hsl(150 10% 15% / 0.06), 0 0 0 1px hsl(150 10% 15% / 0.03);
+    --shadow-card-hover: 0 4px 16px hsl(150 10% 15% / 0.1), 0 12px 40px -8px hsl(150 10% 15% / 0.12), 0 0 0 1px hsl(150 10% 15% / 0.05);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -104,5 +104,15 @@
   }
   .shadow-card-hover {
     box-shadow: var(--shadow-card-hover);
+  }
+  .hover-lift {
+    @apply transition-all duration-300;
+  }
+  .hover-lift:hover {
+    @apply -translate-y-1;
+    box-shadow: var(--shadow-card-hover);
+  }
+  .section-accent {
+    @apply border-l-[3px] border-primary pl-4;
   }
 }

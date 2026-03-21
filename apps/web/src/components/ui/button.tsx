@@ -9,14 +9,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-        outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        default: "bg-gradient-to-b from-primary to-primary/90 text-primary-foreground shadow-sm hover:shadow-md hover:-translate-y-px active:translate-y-0",
+        destructive: "bg-gradient-to-b from-destructive to-destructive/90 text-destructive-foreground shadow-sm hover:shadow-md hover:-translate-y-px active:translate-y-0",
+        outline: "border border-input bg-background shadow-sm hover:bg-accent/50 hover:border-primary/30 hover:text-accent-foreground",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        hero: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg text-base",
-        "hero-outline": "border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground text-base",
+        hero: "bg-gradient-to-b from-primary to-primary/85 text-primary-foreground shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-100 text-base",
+        "hero-outline": "border-2 border-primary-foreground/60 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground hover:scale-[1.02] active:scale-100 text-base",
       },
       size: {
         default: "h-10 px-4 py-2",
