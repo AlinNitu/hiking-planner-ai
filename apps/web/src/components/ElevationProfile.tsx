@@ -150,15 +150,17 @@ export default function ElevationProfile({ routePolyline, className = "" }: Elev
           <line key={i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={s.color} strokeWidth="2.5" strokeLinecap="round" />
         ))}
       </svg>
-      <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
-        <span>↑ {Math.round(totalAscent)}m ascent</span>
-        <div className="flex items-center gap-3">
+      <div className="mt-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between">
+          <span>↑ {Math.round(totalAscent)}m ascent</span>
+          <span>↓ {Math.round(totalDescent)}m descent</span>
+        </div>
+        <div className="flex items-center justify-center gap-3 mt-1.5">
           <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-green-500 rounded" />flat</span>
           <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-yellow-500 rounded" />moderate</span>
           <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-orange-500 rounded" />steep</span>
           <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-red-500 rounded" />very steep</span>
         </div>
-        <span>↓ {Math.round(totalDescent)}m descent</span>
       </div>
     </div>
   );

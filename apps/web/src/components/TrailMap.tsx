@@ -71,6 +71,7 @@ export default function TrailMap({ waypoints, routePolyline, className = "" }: T
         center={center}
         zoom={13}
         scrollWheelZoom={false}
+        dragging={typeof window !== "undefined" && !("ontouchstart" in window)}
         style={{ height: "100%", width: "100%", minHeight: "300px" }}
       >
         <TileLayer

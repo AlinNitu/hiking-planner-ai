@@ -225,21 +225,21 @@ export default function HikeDetailPage() {
           )}
 
           {/* Stats row */}
-          <div className="grid grid-cols-3 gap-4 mb-8">
-            <div className="bg-card rounded-xl shadow-card p-4 text-center">
-              <MapPin className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
-              <p className="text-lg font-display text-foreground">{trail.distance}</p>
-              <p className="text-xs text-muted-foreground">Distance</p>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-8">
+            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
+              <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
+              <p className="text-base sm:text-lg font-display text-foreground">{trail.distance}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Distance</p>
             </div>
-            <div className="bg-card rounded-xl shadow-card p-4 text-center">
-              <TrendingUp className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
-              <p className="text-lg font-display text-foreground">{trail.elevation}</p>
-              <p className="text-xs text-muted-foreground">Elevation</p>
+            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
+              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
+              <p className="text-base sm:text-lg font-display text-foreground">{trail.elevation}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Elevation</p>
             </div>
-            <div className="bg-card rounded-xl shadow-card p-4 text-center">
-              <Clock className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
-              <p className="text-lg font-display text-foreground">{trail.duration}</p>
-              <p className="text-xs text-muted-foreground">Duration</p>
+            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
+              <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
+              <p className="text-base sm:text-lg font-display text-foreground">{trail.duration}</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
             </div>
           </div>
 
@@ -292,7 +292,7 @@ export default function HikeDetailPage() {
           )}
 
           {/* Actions */}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={handleSave} variant={saved ? "secondary" : "default"}>
               <Bookmark className="h-4 w-4 mr-2" fill={saved ? "currentColor" : "none"} />
               {saved ? "Saved" : "Save hike"}

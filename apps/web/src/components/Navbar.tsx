@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Mountain } from "lucide-react";
+import { Mountain, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
@@ -17,6 +17,7 @@ const Navbar = () => {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
@@ -28,8 +29,14 @@ const Navbar = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    setMobileOpen(false);
     router.push("/");
   };
 
@@ -41,6 +48,7 @@ const Navbar = () => {
           <span className="font-display text-xl text-foreground">Lamonte</span>
         </Link>
 
+        {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-8">
           {NAV_LINKS.map(({ href, label }) => (
             <Link
@@ -78,12 +86,57 @@ const Navbar = () => {
           )}
         </div>
 
-        <div className="md:hidden">
-          <Link href="/plan" className="text-sm font-medium text-primary">
-            Plan a Hike
-          </Link>
-        </div>
+        {/* Mobile hamburger */}
+        <button
+          className="md:hidden p-2 -mr-2 text-foreground"
+          onClick={() => setMobileOpen((v) => !v)}
+          aria-label={mobileOpen ? "Close menu" : "Open menu"}
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
+
+      {/* Mobile dropdown */}
+      {mobileOpen && (
+        <div className="md:hidden border-t border-border bg-background/95 backdrop-blur-md">
+          <div className="container mx-auto px-6 py-4 flex flex-col gap-3">
+            {NAV_LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  "text-sm font-medium py-2 transition-colors",
+                  pathname === href
+                    ? "text-foreground"
+                    : "text-muted-foreground",
+                )}
+              >
+                {label}
+              </Link>
+            ))}
+            {user ? (
+              <button
+                onClick={handleSignOut}
+                className="text-sm font-medium text-muted-foreground py-2 text-left"
+              >
+                Sign out
+              </button>
+            ) : (
+              <Link
+                href="/auth"
+                className={cn(
+                  "text-sm font-medium py-2 transition-colors",
+                  pathname === "/auth"
+                    ? "text-foreground"
+                    : "text-muted-foreground",
+                )}
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </nav>
   );
 };

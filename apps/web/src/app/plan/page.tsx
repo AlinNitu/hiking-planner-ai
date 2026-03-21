@@ -98,8 +98,8 @@ export default function Planner() {
 
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
             {/* Form */}
-            <div className="lg:col-span-3">
-              <div className="bg-card rounded-2xl shadow-card p-8 space-y-6">
+            <div className="lg:col-span-3 order-1">
+              <div className="bg-card rounded-2xl shadow-card p-6 sm:p-8 space-y-6">
                 {/* Location */}
                 <div className="space-y-2">
                   <Label htmlFor="location" className="text-sm font-medium text-foreground">
@@ -221,8 +221,8 @@ export default function Planner() {
             </div>
 
             {/* Map preview */}
-            <div className="lg:col-span-2 hidden lg:block">
-              <div className="rounded-2xl overflow-hidden h-full min-h-[400px] shadow-card">
+            <div className="lg:col-span-2 order-3 lg:order-2">
+              <div className="rounded-2xl overflow-hidden h-[300px] lg:h-full lg:min-h-[400px] shadow-card">
                 <TrailMap
                   waypoints={[{
                     name: coords ? location : "Your location",
