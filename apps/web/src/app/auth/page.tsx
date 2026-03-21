@@ -68,7 +68,7 @@ export default function AuthPage() {
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Mountain className="h-7 w-7 text-primary" />
-            <span className="font-display text-2xl text-foreground">AI Hike Planner</span>
+            <span className="font-display text-2xl text-foreground">Lamonte</span>
           </div>
           <h1 className="text-xl font-display text-foreground">
             {mode === "sign-in" ? "Welcome back" : "Create an account"}

@@ -4,7 +4,8 @@
       "Bash(npm install:*)",
       "Bash(npm run:*)",
       "Bash(find /Users/alinnitu/hiking-planner-ai/apps/api/app -not -path */.* -not -path */__pycache__*)",
-      "Bash(.venv/bin/python -c \":*)"
+      "Bash(.venv/bin/python -c \":*)",
+      "WebFetch(domain:apify.com)"
     ]
   }
 }

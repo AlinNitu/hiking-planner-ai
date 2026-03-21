@@ -16,8 +16,8 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="Hiking Planner API",
-        description="AI-assisted hiking trip planner backend",
+        title="Lamonte API",
+        description="Lamonte — AI hiking guide backend",
         version="0.1.0",
         lifespan=lifespan,
     )

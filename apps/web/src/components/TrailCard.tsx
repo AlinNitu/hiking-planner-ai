@@ -11,10 +11,10 @@ interface TrailCardProps {
   saved?: boolean;
 }
 
-const difficultyColor: Record<Trail["difficulty"], string> = {
-  Easy: "text-primary",
-  Moderate: "text-accent",
-  Challenging: "text-destructive",
+const difficultyBadge: Record<Trail["difficulty"], string> = {
+  Easy: "bg-primary/10 text-primary",
+  Moderate: "bg-accent/10 text-accent",
+  Challenging: "bg-destructive/10 text-destructive",
 };
 
 const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
@@ -29,7 +29,7 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
   };
 
   return (
-    <div className="bg-card rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 group">
+    <div className="bg-card rounded-xl overflow-hidden shadow-card hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300 group flex flex-col border border-border/40">
       <div className="relative h-52 overflow-hidden cursor-pointer" onClick={openDetail}>
         <img
           src={trail.image}
@@ -37,6 +37,11 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
+        {!trail.image_attribution && (
+          <div className="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm rounded px-2 py-1">
+            <p className="text-[10px] text-white/70">Illustrative photo</p>
+          </div>
+        )}
         <div className="absolute top-3 right-3">
           <button
             onClick={(e) => { e.stopPropagation(); onSave?.(trail.id); }}
@@ -50,7 +55,7 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
           </button>
         </div>
       </div>
-      <div className="p-5">
+      <div className="p-5 flex flex-col flex-1">
         <h3
           className="font-display text-xl text-card-foreground mb-1 cursor-pointer hover:text-primary transition-colors"
           onClick={openDetail}
@@ -71,11 +76,11 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
           <span className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" /> {trail.duration}
           </span>
-          <span className={`font-medium ${difficultyColor[trail.difficulty]}`}>
+          <span className={`font-medium px-2 py-0.5 rounded-full text-xs ${difficultyBadge[trail.difficulty]}`}>
             {trail.difficulty}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground italic mb-4">"{trail.why_fits}"</p>
+        <p className="text-sm text-muted-foreground italic mb-4 flex-1">"{trail.why_fits}"</p>
         <Button variant="default" size="sm" onClick={() => onSave?.(trail.id)}>
           {saved ? "Saved" : "Save hike"}
         </Button>
