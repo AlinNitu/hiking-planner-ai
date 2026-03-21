@@ -12,6 +12,12 @@ export interface Waypoint {
   lon: number;
 }
 
+export interface TrailSegment {
+  name: string;
+  duration: string;
+  description: string;
+}
+
 export interface Trail {
   id: string;
   name: string;
@@ -29,6 +35,11 @@ export interface Trail {
   has_map: boolean;
   waypoints: Waypoint[];
   route_polyline: number[][];  // detailed route: [[lon, lat], ...]
+  trail_marking: string;
+  trail_type: string;
+  segments: TrailSegment[];
+  transport_options: string[];
+  extensions: string[];
 }
 
 export interface PlanRequest {

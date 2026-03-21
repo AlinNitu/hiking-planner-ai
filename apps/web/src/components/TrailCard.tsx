@@ -29,7 +29,7 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
   };
 
   return (
-    <div className="bg-card rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 group">
+    <div className="bg-card rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 group flex flex-col">
       <div className="relative h-52 overflow-hidden cursor-pointer" onClick={openDetail}>
         <img
           src={trail.image}
@@ -50,7 +50,7 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
           </button>
         </div>
       </div>
-      <div className="p-5">
+      <div className="p-5 flex flex-col flex-1">
         <h3
           className="font-display text-xl text-card-foreground mb-1 cursor-pointer hover:text-primary transition-colors"
           onClick={openDetail}
@@ -75,7 +75,7 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
             {trail.difficulty}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground italic mb-4">"{trail.why_fits}"</p>
+        <p className="text-sm text-muted-foreground italic mb-4 flex-1">"{trail.why_fits}"</p>
         <Button variant="default" size="sm" onClick={() => onSave?.(trail.id)}>
           {saved ? "Saved" : "Save hike"}
         </Button>

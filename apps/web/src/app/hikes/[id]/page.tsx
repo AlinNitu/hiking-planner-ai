@@ -1,44 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import ElevationProfile from "@/components/ElevationProfile";
-import { Input } from "@/components/ui/input";
-import {
-  MapPin,
-  Clock,
-  TrendingUp,
-  Bookmark,
-  ArrowLeft,
-  AlertTriangle,
-  Lightbulb,
-  ExternalLink,
-  MessageCircle,
-  Send,
-  Loader2,
-} from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { fetchAPI } from "@/lib/api-client";
-import type { Trail, QAEntry, TrailAskResponse } from "@/types";
-
-const TrailMap = dynamic(() => import("@/components/TrailMap"), { ssr: false });
-
-const difficultyBg: Record<Trail["difficulty"], string> = {
-  Easy: "bg-primary/10 text-primary",
-  Moderate: "bg-accent/10 text-accent",
-  Challenging: "bg-destructive/10 text-destructive",
-};
+import TrailDetail from "@/components/TrailDetail";
+import { MapPin } from "lucide-react";
+import type { Trail } from "@/types";
 
 export default function HikeDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
 
   const [trail, setTrail] = useState<Trail | null>(null);
-  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Decode the original trail ID from base64url
@@ -52,58 +26,12 @@ export default function HikeDetailPage() {
   })();
 
   useEffect(() => {
-    // Load trail data from sessionStorage (keyed by URL-safe id)
     const stored = sessionStorage.getItem(`trail:${id}`);
     if (stored) {
       setTrail(JSON.parse(stored) as Trail);
     }
     setLoading(false);
   }, [id]);
-
-  useEffect(() => {
-    const checkSaved = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from("saved_hikes")
-        .select("trail_id")
-        .eq("trail_id", originalId)
-        .maybeSingle();
-
-      setSaved(!!data);
-    };
-
-    checkSaved();
-  }, [id]);
-
-  const handleSave = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      router.push("/auth");
-      return;
-    }
-
-    if (saved) {
-      await supabase
-        .from("saved_hikes")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("trail_id", originalId);
-      setSaved(false);
-    } else if (trail) {
-      await supabase.from("saved_hikes").insert({
-        user_id: user.id,
-        trail_id: originalId,
-        trail_data: trail,
-      });
-      setSaved(true);
-    }
-  };
-
-  const osmUrl = originalId.startsWith("osm:")
-    ? `https://www.openstreetmap.org/${originalId.replace("osm:", "")}`
-    : null;
 
   if (loading) {
     return (
@@ -120,7 +48,7 @@ export default function HikeDetailPage() {
           <MapPin className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
           <h2 className="text-xl font-display text-foreground mb-2">Trail not found</h2>
           <p className="text-sm text-muted-foreground mb-6">
-            This trail isn't available. Try searching for hikes first.
+            This trail isn&apos;t available. Try searching for hikes first.
           </p>
           <Button asChild>
             <Link href="/plan">Plan a hike</Link>
@@ -130,284 +58,5 @@ export default function HikeDetailPage() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Hero image */}
-      <div className="relative h-64 md:h-80 overflow-hidden">
-        <img
-          src={trail.image}
-          alt={trail.name}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        {trail.image_attribution && (
-          <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm rounded px-2 py-1">
-            <p className="text-[10px] text-white/70">{trail.image_attribution}</p>
-          </div>
-        )}
-        <div className="absolute bottom-6 left-6 right-6">
-          <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium mb-3 ${difficultyBg[trail.difficulty]}`}>
-            {trail.difficulty}
-          </span>
-          <h1 className="text-2xl md:text-3xl font-display text-white">{trail.name}</h1>
-          <div className="flex items-center gap-1 text-white/80 text-sm mt-1">
-            <MapPin className="h-3.5 w-3.5" />
-            <span>{trail.location}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-6 py-8">
-        <div className="container mx-auto max-w-3xl">
-          {/* Back link */}
-          <button
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to results
-          </button>
-
-          {/* Trail map or no-map fallback */}
-          {trail.has_map && trail.waypoints && trail.waypoints.length > 0 ? (
-            <div className="mb-8">
-              <TrailMap waypoints={trail.waypoints} routePolyline={trail.route_polyline} className="h-[350px] shadow-card rounded-t-xl rounded-b-none" />
-              <div className="bg-card border border-t-0 border-border rounded-b-xl shadow-card px-5 py-4">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">
-                      This route is approximate. For accurate directions, verify with a local map or check the route on Google Maps.
-                    </p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-                      {trail.waypoints.length >= 2 && (
-                        <a
-                          href={`https://www.google.com/maps/dir/?api=1&origin=${trail.waypoints[0].lat},${trail.waypoints[0].lon}&destination=${trail.waypoints[trail.waypoints.length - 1].lat},${trail.waypoints[trail.waypoints.length - 1].lon}&travelmode=walking`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Open walking directions on Google Maps
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="mb-8 bg-card rounded-xl shadow-card p-6">
-              <div className="flex items-start gap-3">
-                <MapPin className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <h3 className="text-sm font-medium text-foreground mb-1">Map not available</h3>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    We couldn't generate a map for this trail. You can check the route on Google Maps instead.
-                  </p>
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trail.name + " " + trail.location)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    Search on Google Maps
-                  </a>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Elevation profile */}
-          {trail.route_polyline && trail.route_polyline.length > 0 && (
-            <ElevationProfile routePolyline={trail.route_polyline} className="mb-8" />
-          )}
-
-          {/* Stats row */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-8">
-            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
-              <MapPin className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
-              <p className="text-base sm:text-lg font-display text-foreground">{trail.distance}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">Distance</p>
-            </div>
-            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
-              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
-              <p className="text-base sm:text-lg font-display text-foreground">{trail.elevation}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">Elevation</p>
-            </div>
-            <div className="bg-card rounded-xl shadow-card p-3 sm:p-4 text-center">
-              <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground mx-auto mb-1" />
-              <p className="text-base sm:text-lg font-display text-foreground">{trail.duration}</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="bg-card rounded-xl shadow-card p-6 mb-6">
-            <h2 className="font-display text-lg text-foreground mb-3">About this trail</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">{trail.description}</p>
-          </div>
-
-          {/* Why it fits */}
-          <div className="bg-primary/5 rounded-xl p-6 mb-6">
-            <h2 className="font-display text-lg text-foreground mb-3">Why this trail fits</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">{trail.why_fits}</p>
-          </div>
-
-          {/* Practical tips */}
-          {trail.practical_tips && trail.practical_tips.length > 0 && (
-            <div className="bg-card rounded-xl shadow-card p-6 mb-6">
-              <h2 className="font-display text-lg text-foreground mb-3 flex items-center gap-2">
-                <Lightbulb className="h-5 w-5 text-primary" />
-                Practical tips
-              </h2>
-              <ul className="space-y-2">
-                {trail.practical_tips.map((tip, i) => (
-                  <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                    <span className="text-primary mt-0.5">•</span>
-                    {tip}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Safety notes */}
-          {trail.safety_notes.length > 0 && (
-            <div className="bg-card rounded-xl shadow-card p-6 mb-6">
-              <h2 className="font-display text-lg text-foreground mb-3 flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-accent" />
-                Safety notes
-              </h2>
-              <ul className="space-y-2">
-                {trail.safety_notes.map((note, i) => (
-                  <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                    <span className="text-accent mt-0.5">•</span>
-                    {note}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button onClick={handleSave} variant={saved ? "secondary" : "default"}>
-              <Bookmark className="h-4 w-4 mr-2" fill={saved ? "currentColor" : "none"} />
-              {saved ? "Saved" : "Save hike"}
-            </Button>
-            {osmUrl && (
-              <Button variant="outline" asChild>
-                <a href={osmUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  View on OpenStreetMap
-                </a>
-              </Button>
-            )}
-          </div>
-
-          {/* Ask about this trail */}
-          <TrailQA trail={trail} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TrailQA({ trail }: { trail: Trail }) {
-  const [history, setHistory] = useState<QAEntry[]>([]);
-  const [question, setQuestion] = useState("");
-  const [asking, setAsking] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  const handleAsk = async () => {
-    const q = question.trim();
-    if (!q || asking) return;
-
-    setQuestion("");
-    setAsking(true);
-
-    try {
-      const trailContext = {
-        name: trail.name,
-        location: trail.location,
-        difficulty: trail.difficulty,
-        distance: trail.distance,
-        elevation: trail.elevation,
-        duration: trail.duration,
-        description: trail.description,
-        why_fits: trail.why_fits,
-        safety_notes: trail.safety_notes,
-        practical_tips: trail.practical_tips,
-      };
-
-      const data = await fetchAPI<TrailAskResponse>("/hikes/ask", {
-        method: "POST",
-        body: JSON.stringify({
-          trail: trailContext,
-          question: q,
-          history,
-        }),
-      });
-
-      setHistory((prev) => [...prev, { question: q, answer: data.answer }]);
-    } catch {
-      setHistory((prev) => [...prev, { question: q, answer: "Sorry, something went wrong. Please try again." }]);
-    } finally {
-      setAsking(false);
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
-    }
-  };
-
-  return (
-    <div className="mt-8 bg-card rounded-xl shadow-card p-6">
-      <h2 className="font-display text-lg text-foreground mb-4 flex items-center gap-2">
-        <MessageCircle className="h-5 w-5 text-primary" />
-        Ask about this trail
-      </h2>
-
-      {/* Q&A history */}
-      {history.length > 0 && (
-        <div className="space-y-4 mb-4">
-          {history.map((entry, i) => (
-            <div key={i} className="space-y-2">
-              <div className="flex items-start gap-2">
-                <span className="text-xs font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5 shrink-0 mt-0.5">You</span>
-                <p className="text-sm text-foreground">{entry.question}</p>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="text-xs font-medium text-muted-foreground bg-muted rounded px-1.5 py-0.5 shrink-0 mt-0.5">AI</span>
-                <p className="text-sm text-muted-foreground leading-relaxed">{entry.answer}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Loading indicator */}
-      {asking && (
-        <div className="flex items-center gap-2 mb-4 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <p className="text-sm">Thinking...</p>
-        </div>
-      )}
-
-      {/* Input */}
-      <div className="flex gap-2">
-        <Input
-          placeholder="Ask anything about this trail..."
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") handleAsk(); }}
-          disabled={asking}
-          className="flex-1"
-        />
-        <Button size="icon" onClick={handleAsk} disabled={asking || !question.trim()}>
-          <Send className="h-4 w-4" />
-        </Button>
-      </div>
-      <div ref={bottomRef} />
-    </div>
-  );
+  return <TrailDetail trail={trail} trailId={originalId} />;
 }

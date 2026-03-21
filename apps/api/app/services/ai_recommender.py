@@ -50,10 +50,14 @@ You receive the user's hiking preferences and must recommend exactly 5 real hiki
 - elevation_gain_m: estimated total elevation gain in meters
 - estimated_hours: estimated total time in hours (including breaks)
 - trail_type: "Loop", "Out-and-back", or "Point-to-point"
+- trail_marking: the official trail marking/blazing to follow (e.g., "Blue triangle (triunghi albastru)", "Red stripe", "Yellow cross"). If you're not sure, leave as empty string.
 - why_fits: 1-2 sentences explaining why this trail matches the user's specific request
-- safety_notes: 2-3 practical safety tips specific to this trail
+- segments: 3-5 key sections of the route, each with a name, estimated duration, and brief description of the terrain/experience. These help the hiker understand the route step by step. Example: {"name": "Azuga → Forest exit", "duration": "~1.5 hours", "description": "Steady climb through beech and spruce forest on a well-marked path."}
+- safety_notes: 2-3 safety warnings SPECIFIC to this trail and geographic area. Be concrete — name the actual hazards. Examples: "Bears are active in the forests around Azuga — make noise on the trail", "Sheepdogs guard flocks in summer — stay calm and call for the shepherd", "No shade after the tree line — bring sun protection and at least 2L of water". Do NOT write generic advice like "check the weather" or "bring water".
 - highlights: 2-3 key features or landmarks on the trail
-- practical_tips: 2-4 practical tips for this specific trail. ONLY include tips you are confident about — do not guess or fabricate. Good tips include: where to park, the best trailhead to start from (if different from the town center), whether a cable car or gondola can shortcut part of the hike, water sources or hut stops along the way, best time of day to start, trail markings to follow. If you're not sure about a detail, leave it out.
+- practical_tips: 2-4 practical tips for this specific trail. ONLY include tips you are confident about — do not guess or fabricate. Good tips include: where to park, the best trailhead to start from (if different from the town center), water sources or hut stops along the way, best time of day to start, trail markings to follow. If you're not sure about a detail, leave it out.
+- transport_options: any cable cars, gondolas, chairlifts, or buses that can shorten or access this trail. Include practical details you know: operating days, approximate cost, how much time/effort they save. If none exist or you're not sure, use an empty list.
+- extensions: optional add-ons if the hiker has more time (e.g., "Continue to Cazacu Peak — adds ~50 min with panoramic views"). If none, use an empty list.
 - start_point: geocodable name of where the hike starts. Format: "Town, Region, Country" (e.g., "Azuga, Prahova, Romania")
 - destination_point: geocodable name of the main destination (peak, cabin, lake, etc.). Use the CORRECT administrative location, not the starting town. Use LOCAL names. Include elevation if known. Format: "Landmark (elevation), NearestTown, Region, Country" (e.g., "Clăbucetul Azugii (1589m), Azuga, Prahova, Romania" or "Vârful Baiu Mare (1923m), Sinaia, Prahova, Romania")
 - mountain_range: the mountain range or massif this trail is in (e.g., "Munții Baiului", "Munții Bucegi", "Zugspitze Massif"). Use the local name.
@@ -100,17 +104,33 @@ Recommend exactly 5 hiking trails. Respond with a JSON object in this exact form
       "distance_km": 10.5,
       "elevation_gain_m": 450,
       "estimated_hours": 4.0,
-      "trail_type": "Loop",
+      "trail_type": "Out-and-back",
+      "trail_marking": "Blue triangle (triunghi albastru)",
       "why_fits": "1-2 sentence explanation",
-      "safety_notes": ["note 1", "note 2"],
+      "segments": [
+        {{"name": "Azuga → Forest exit", "duration": "~1.5h", "description": "Steady climb through beech forest on well-marked path."}},
+        {{"name": "Forest exit → Summit", "duration": "~1h", "description": "Open ridge with panoramic views, gentle incline."}}
+      ],
+      "safety_notes": ["Bears are active in the forests — make noise on the trail", "No shade after the tree line"],
       "highlights": ["highlight 1", "highlight 2"],
-      "practical_tips": ["Park at the gondola station to save 30 minutes", "Follow the red stripe trail markings"],
+      "practical_tips": ["Park at the gondola station to save 30 minutes", "Follow the blue triangle markings from the center of town"],
+      "transport_options": ["Azuga gondola (Sorica) runs Fri-Sun, ~20 lei one way, saves ~2h of forest climb"],
+      "extensions": ["Continue to Cazacu Peak — adds ~50 min with panoramic views"],
       "start_point": "Azuga, Prahova, Romania",
       "destination_point": "Clăbucetul Azugii, Azuga, Prahova, Romania",
       "mountain_range": "Munții Baiului"
     }}
   ]
 }}"""
+
+
+class TrailSegmentData:
+    """A segment of a trail route."""
+
+    def __init__(self, name: str, duration: str, description: str):
+        self.name = name
+        self.duration = duration
+        self.description = description
 
 
 class TrailRecommendation:
@@ -125,10 +145,14 @@ class TrailRecommendation:
         elevation_gain_m: float | None,
         estimated_hours: float | None,
         trail_type: str,
+        trail_marking: str,
         why_fits: str,
+        segments: list[TrailSegmentData],
         safety_notes: list[str],
         highlights: list[str],
         practical_tips: list[str],
+        transport_options: list[str],
+        extensions: list[str],
         start_point: str,
         destination_point: str,
         mountain_range: str,
@@ -140,10 +164,14 @@ class TrailRecommendation:
         self.elevation_gain_m = elevation_gain_m
         self.estimated_hours = estimated_hours
         self.trail_type = trail_type
+        self.trail_marking = trail_marking
         self.why_fits = why_fits
+        self.segments = segments
         self.safety_notes = safety_notes
         self.highlights = highlights
         self.practical_tips = practical_tips
+        self.transport_options = transport_options
+        self.extensions = extensions
         self.start_point = start_point
         self.destination_point = destination_point
         self.mountain_range = mountain_range
@@ -159,6 +187,15 @@ def _parse_recommendation(data: dict) -> TrailRecommendation | None:
     if difficulty not in ("Easy", "Moderate", "Challenging"):
         difficulty = "Moderate"
 
+    segments = []
+    for seg in data.get("segments", []):
+        if isinstance(seg, dict) and seg.get("name"):
+            segments.append(TrailSegmentData(
+                name=seg.get("name", ""),
+                duration=seg.get("duration", ""),
+                description=seg.get("description", ""),
+            ))
+
     return TrailRecommendation(
         name=name,
         description=data.get("description", ""),
@@ -167,10 +204,14 @@ def _parse_recommendation(data: dict) -> TrailRecommendation | None:
         elevation_gain_m=data.get("elevation_gain_m"),
         estimated_hours=data.get("estimated_hours"),
         trail_type=data.get("trail_type", "Out-and-back"),
+        trail_marking=data.get("trail_marking", ""),
         why_fits=data.get("why_fits", ""),
+        segments=segments,
         safety_notes=data.get("safety_notes", []),
         highlights=data.get("highlights", []),
         practical_tips=data.get("practical_tips", []),
+        transport_options=data.get("transport_options", []),
+        extensions=data.get("extensions", []),
         start_point=data.get("start_point", ""),
         destination_point=data.get("destination_point", ""),
         mountain_range=data.get("mountain_range", ""),
@@ -197,8 +238,8 @@ async def recommend_trails(request: PlanRequest) -> list[TrailRecommendation]:
                 {"role": "user", "content": _build_user_prompt(request)},
             ],
             temperature=0.7,
-            max_completion_tokens=3000,
-            timeout=20.0,
+            max_completion_tokens=5000,
+            timeout=25.0,
         )
 
         content = response.choices[0].message.content

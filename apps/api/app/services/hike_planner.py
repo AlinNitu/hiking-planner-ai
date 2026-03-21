@@ -1,24 +1,17 @@
 import logging
 import re
-import time
 
 from app.config import settings
-from app.models.hike import LocationSuggestion, PlanRequest, PlanResponse, Trail, WaypointModel
-from app.models.trail_candidate import ScoredTrail
-from app.providers.overpass import OverpassProvider
+from app.models.hike import LocationSuggestion, PlanRequest, PlanResponse, Trail, TrailSegment, WaypointModel
 from app.services.ai_recommender import TrailRecommendation, recommend_trails
 from app.services.geocoder import GeocodingError, _haversine_km, geocode, geocode_destination, geocode_waypoint
 from app.services.photo_fetcher import TrailPhoto, fetch_trail_photo
 from app.services.router import route_waypoints
-from app.services.presenter import present_trails
-from app.services.scorer import score_candidates
 
 logger = logging.getLogger(__name__)
 
 TOP_N = 3
 LLM_REQUEST_COUNT = 5  # ask for more than TOP_N to have a buffer for geocoding failures
-SEARCH_RADII_KM = [10, 25, 50, 100]
-OVERPASS_BUDGET_SECONDS = 15.0
 
 # Images rotated by difficulty
 _IMAGES_BY_DIFFICULTY: dict[str, str] = {
@@ -77,6 +70,11 @@ def _recommendation_to_trail(
     if dest_wp:
         waypoints.append(dest_wp)
 
+    segments = [
+        TrailSegment(name=s.name, duration=s.duration, description=s.description)
+        for s in rec.segments
+    ]
+
     return Trail(
         id=f"ai:{_slugify(rec.name)}",
         name=rec.name,
@@ -94,6 +92,11 @@ def _recommendation_to_trail(
         has_map=has_map,
         waypoints=waypoints,
         route_polyline=route_polyline or [],
+        trail_marking=rec.trail_marking,
+        trail_type=rec.trail_type,
+        segments=segments,
+        transport_options=rec.transport_options,
+        extensions=rec.extensions,
     )
 
 
@@ -215,59 +218,6 @@ async def _llm_pipeline(request: PlanRequest) -> tuple[list[Trail], list[TrailRe
     return final_trails, recs
 
 
-async def _osm_pipeline(request: PlanRequest) -> list[Trail]:
-    """Fallback pipeline: Overpass search + deterministic scoring."""
-    lat = request.lat
-    lon = request.lon
-    if lat is None or lon is None:
-        if request.location:
-            try:
-                lat, lon = await geocode(request.location)
-            except (GeocodingError, Exception):
-                return []
-        else:
-            return []
-
-    candidates = []
-    provider = OverpassProvider()
-    search_start = time.monotonic()
-    for radius_km in SEARCH_RADII_KM:
-        elapsed = time.monotonic() - search_start
-        if elapsed > OVERPASS_BUDGET_SECONDS:
-            break
-        try:
-            candidates = await provider.search(lat, lon, radius_km=radius_km)
-            if len(candidates) >= TOP_N:
-                break
-        except Exception:
-            break
-
-    if not candidates:
-        return []
-
-    scored = score_candidates(
-        candidates,
-        difficulty=request.difficulty,
-        duration=request.duration,
-    )
-
-    enrich_count = min(len(scored), TOP_N)
-    top_candidates = [s.candidate for s in scored[:enrich_count]]
-    try:
-        enriched = await provider.enrich_candidates(top_candidates)
-        for i in range(len(enriched)):
-            scored[i] = scored[i].model_copy(update={"candidate": enriched[i]})
-    except Exception:
-        pass
-
-    return present_trails(
-        scored,
-        location=request.location,
-        top_n=TOP_N,
-        requested_difficulty=request.difficulty,
-    )
-
-
 async def _build_suggestion(
     recs: list[TrailRecommendation],
     user_lat: float | None,
@@ -315,16 +265,6 @@ async def plan_hike(request: PlanRequest) -> PlanResponse:
 
         return PlanResponse(trails=trails)
 
-    # Fallback: OSM pipeline (only when LLM is disabled or no API key)
-    if request.lat is None or request.lon is None:
-        if request.location:
-            try:
-                lat, lon = await geocode(request.location)
-                request = request.model_copy(update={"lat": lat, "lon": lon})
-            except (GeocodingError, Exception):
-                logger.warning("Geocoding failed for fallback pipeline")
-                return PlanResponse(trails=[])
-
-    trails = await _osm_pipeline(request)
-    logger.info("OSM fallback pipeline returned %d trails", len(trails))
-    return PlanResponse(trails=trails)
+    # No API key configured
+    logger.warning("AI enrichment disabled or no API key — returning empty results")
+    return PlanResponse(trails=[])

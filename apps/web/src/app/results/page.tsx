@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TrailCard from "@/components/TrailCard";
@@ -9,6 +9,42 @@ import { fetchAPI } from "@/lib/api-client";
 import { MapPin, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Trail, PlanResponse, LocationSuggestion } from "@/types";
+
+const LOADING_STEPS = [
+  "Finding trails for you...",
+  "Asking the AI for recommendations...",
+  "Mapping routes...",
+  "Fetching trail photos...",
+  "Almost there...",
+];
+
+function LoadingProgress() {
+  const [step, setStep] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const advance = () => {
+      setStep((prev) => {
+        const next = prev + 1;
+        if (next < LOADING_STEPS.length) {
+          timerRef.current = setTimeout(advance, next === LOADING_STEPS.length - 1 ? 4000 : 2000);
+        }
+        return Math.min(next, LOADING_STEPS.length - 1);
+      });
+    };
+    timerRef.current = setTimeout(advance, 1500);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="text-center text-muted-foreground">
+        <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+        <p className="text-sm transition-opacity duration-300">{LOADING_STEPS[step]}</p>
+      </div>
+    </div>
+  );
+}
 
 function ResultsContent() {
   const searchParams = useSearchParams();
@@ -165,14 +201,7 @@ function ResultsContent() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center text-muted-foreground">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3" />
-          <p className="text-sm">Finding trails for you...</p>
-        </div>
-      </div>
-    );
+    return <LoadingProgress />;
   }
 
   if (error) {

@@ -18,6 +18,12 @@ class WaypointModel(BaseModel):
     lon: float
 
 
+class TrailSegment(BaseModel):
+    name: str
+    duration: str
+    description: str
+
+
 class Trail(BaseModel):
     id: str
     name: str
@@ -35,6 +41,11 @@ class Trail(BaseModel):
     has_map: bool = True
     waypoints: list[WaypointModel] = []
     route_polyline: list[list[float]] = []  # detailed route: [[lon, lat, elevation?], ...]
+    trail_marking: str = ""
+    trail_type: str = ""
+    segments: list[TrailSegment] = []
+    transport_options: list[str] = []
+    extensions: list[str] = []
 
 
 class LocationSuggestion(BaseModel):

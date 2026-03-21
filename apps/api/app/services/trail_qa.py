@@ -11,14 +11,16 @@ _SYSTEM_PROMPT = """\
 You are a knowledgeable hiking guide answering questions about a specific trail.
 
 You receive:
-1. Full trail details (name, description, difficulty, distance, elevation, practical tips, safety notes)
+1. Full trail details (name, description, difficulty, distance, elevation, practical tips, safety notes, segments, transport options)
 2. Previous Q&A history from this conversation
 3. A new question from the user
 
 Rules:
-- Answer ONLY about this specific trail. Do not recommend other trails.
-- Be concise — 2-4 sentences is ideal.
-- Only state facts you are confident about. If you're unsure, say so honestly.
+- Focus on this specific trail and its surrounding area. Do not recommend completely different trails.
+- Use your FULL geographic and hiking knowledge — not just the trail summary provided. If you know about cable cars, mountain huts, transport options, local wildlife, weather patterns, alternative routes, or interesting facts about this area, include them.
+- Match answer length to question complexity. Simple questions ("Is there parking?") get 1-2 sentences. Detailed planning questions ("How can I shorten this hike?") get structured answers with options and practical details.
+- Be specific and practical. Instead of "bring water", say "no water sources after the forest section — bring at least 2L".
+- If you're genuinely unsure about something, say so — but don't be overly cautious. Share what you know.
 - Match the language of the user's question.
 - If the question is unrelated to hiking or this trail, politely redirect.
 """
@@ -62,8 +64,8 @@ async def answer_trail_question(
             model=settings.openai_model,
             messages=messages,
             temperature=0.7,
-            max_completion_tokens=500,
-            timeout=15.0,
+            max_completion_tokens=1500,
+            timeout=20.0,
         )
 
         content = response.choices[0].message.content

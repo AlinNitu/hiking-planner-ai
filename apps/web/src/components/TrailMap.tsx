@@ -61,7 +61,7 @@ export default function TrailMap({ waypoints, routePolyline, className = "" }: T
     : waypoints.map((wp) => [wp.lat, wp.lon]);
 
   return (
-    <div className={`rounded-xl overflow-hidden ${className}`}>
+    <div className={`rounded-xl overflow-hidden relative z-0 ${className}`}>
       <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
