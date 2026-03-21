@@ -79,8 +79,29 @@ async def _search_commons(query: str, require_landscape: bool = False) -> TrailP
                 "cariera", "quarry", "mine", "factory", "industrial",
                 "street", "road", "highway", "building",
                 "election", "vote", "politic", "parliament",
+                # Maps and geographic diagrams
+                "harta", "hartă", "map of", "physical map", "topographic",
+                "administrative", "relief map", "geologic",
+                "romania", "europe", "continent",
+                # Non-photo content
+                "screenshot", "screen shot", "infographic",
+                "plan ", "planu", "schema", "layout",
+                "certificate", "diploma", "award",
+                "menu", "timetable", "schedule",
+                "emblem", "seal", "crest", "blazon",
             ]
             if any(skip in title for skip in skip_words):
+                continue
+
+            # Also check description/categories for skip words
+            metadata = info.get("extmetadata", {})
+            description = metadata.get("ImageDescription", {}).get("value", "").lower()
+            categories = metadata.get("Categories", {}).get("value", "").lower()
+            combined_meta = f"{description} {categories}"
+            map_indicators = ["map of", "harta", "hartă", "physical map", "topographic map",
+                              "administrative map", "category:maps", "maps of romania",
+                              "maps of europe"]
+            if any(ind in combined_meta for ind in map_indicators):
                 continue
 
             # Optionally require landscape/nature keywords in the title
@@ -93,9 +114,6 @@ async def _search_commons(query: str, require_landscape: bool = False) -> TrailP
             height = info.get("height", 0)
             if width > 0 and height > 0 and height > width:
                 continue
-
-            # Build attribution
-            metadata = info.get("extmetadata", {})
             artist = metadata.get("Artist", {}).get("value", "")
             license_name = metadata.get("LicenseShortName", {}).get("value", "")
 

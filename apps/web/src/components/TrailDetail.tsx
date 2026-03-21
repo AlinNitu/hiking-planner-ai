@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import ElevationProfile from "@/components/ElevationProfile";
+import WeatherForecast from "@/components/WeatherForecast";
 import { Input } from "@/components/ui/input";
 import {
   MapPin,
@@ -23,6 +24,7 @@ import {
   Route,
   CableCar,
   Plus,
+  Flag,
 } from "lucide-react";
 import { nanoid } from "nanoid";
 import ReactMarkdown from "react-markdown";
@@ -47,6 +49,8 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [shareState, setShareState] = useState<"idle" | "sharing" | "copied">("idle");
+  const [reportMapIssue, setReportMapIssue] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
 
   // Check if already saved
   useEffect(() => {
@@ -133,11 +137,11 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        {trail.image_attribution && (
-          <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm rounded px-2 py-1">
-            <p className="text-[10px] text-white/70">{trail.image_attribution}</p>
-          </div>
-        )}
+        <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm rounded px-2 py-1">
+          <p className="text-[10px] text-white/70">
+            {trail.image_attribution || "Illustrative photo — not from this trail"}
+          </p>
+        </div>
         <div className="absolute bottom-6 left-6 right-6">
           <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium mb-3 ${difficultyBg[trail.difficulty]}`}>
             {trail.difficulty}
@@ -165,27 +169,33 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
           {trail.has_map && trail.waypoints && trail.waypoints.length > 0 ? (
             <div className="mb-8">
               <TrailMap waypoints={trail.waypoints} routePolyline={trail.route_polyline} className="h-[350px] shadow-card rounded-t-xl rounded-b-none" />
-              <div className="bg-card border border-t-0 border-border rounded-b-xl shadow-card px-5 py-4">
-                <div className="flex items-start gap-3">
+              <div className="bg-card border border-t-0 border-border rounded-b-xl shadow-card px-5 py-4 space-y-2">
+                <p className="text-sm text-muted-foreground flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-sm text-muted-foreground">
-                      This route is approximate. For accurate directions, verify with a local map or check the route on Google Maps.
-                    </p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-                      {trail.waypoints.length >= 2 && (
-                        <a
-                          href={`https://www.google.com/maps/dir/?api=1&origin=${trail.waypoints[0].lat},${trail.waypoints[0].lon}&destination=${trail.waypoints[trail.waypoints.length - 1].lat},${trail.waypoints[trail.waypoints.length - 1].lon}&travelmode=walking`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Open walking directions on Google Maps
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                  This route is approximate. For accurate directions, verify with a local map or check the route on Google Maps.
+                </p>
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-y-1 gap-x-4">
+                  {trail.waypoints.length >= 2 && (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&origin=${trail.waypoints[0].lat},${trail.waypoints[0].lon}&destination=${trail.waypoints[trail.waypoints.length - 1].lat},${trail.waypoints[trail.waypoints.length - 1].lon}&travelmode=walking`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Open walking directions on Google Maps
+                    </a>
+                  )}
+                  <button
+                    onClick={() => {
+                      setReportMapIssue(true);
+                      setTimeout(() => reportRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    Report inaccurate map
+                  </button>
                 </div>
               </div>
             </div>
@@ -215,6 +225,16 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
           {/* Elevation profile */}
           {trail.route_polyline && trail.route_polyline.length > 0 && (
             <ElevationProfile routePolyline={trail.route_polyline} className="mb-8" />
+          )}
+
+          {/* Weather forecast */}
+          {trail.waypoints && trail.waypoints.length > 0 && (
+            <WeatherForecast
+              lat={trail.waypoints[trail.waypoints.length - 1].lat}
+              lon={trail.waypoints[trail.waypoints.length - 1].lon}
+              locationName={trail.waypoints[trail.waypoints.length - 1].name}
+              className="mb-8"
+            />
           )}
 
           {/* Stats row */}
@@ -387,8 +407,146 @@ export default function TrailDetail({ trail, trailId }: TrailDetailProps) {
 
           {/* Ask about this trail */}
           <TrailQA trail={trail} />
+
+          {/* Report an issue */}
+          <div ref={reportRef}>
+            <TrailReport trail={trail} trailId={trailId} defaultIssueType={reportMapIssue ? "wrong_map" : undefined} />
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const ISSUE_TYPES = [
+  { value: "wrong_map", label: "Wrong map or route" },
+  { value: "wrong_info", label: "Incorrect trail information" },
+  { value: "trail_not_exist", label: "Trail doesn't exist" },
+  { value: "wrong_photo", label: "Photo doesn't match the trail" },
+  { value: "other", label: "Other" },
+];
+
+function TrailReport({ trail, trailId, defaultIssueType }: { trail: Trail; trailId: string; defaultIssueType?: string }) {
+  const [open, setOpen] = useState(!!defaultIssueType);
+  const [issueType, setIssueType] = useState(defaultIssueType || "");
+  const [description, setDescription] = useState("");
+
+  useEffect(() => {
+    if (defaultIssueType) {
+      setOpen(true);
+      setIssueType(defaultIssueType);
+    }
+  }, [defaultIssueType]);
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!issueType || submitting) return;
+    setSubmitting(true);
+
+    try {
+      await supabase.from("trail_reports").insert({
+        trail_id: trailId,
+        trail_name: trail.name,
+        trail_data: trail,
+        issue_type: issueType,
+        description: description.trim(),
+        reporter_email: email.trim() || null,
+      });
+      setSubmitted(true);
+    } catch {
+      // silently fail
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (submitted) {
+    return (
+      <div className="mt-6 bg-primary/5 rounded-xl p-5 text-center">
+        <p className="text-sm text-foreground font-medium">Thanks for your feedback!</p>
+        <p className="text-xs text-muted-foreground mt-1">We&apos;ll review this and improve the trail data.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-6">
+      {!open ? (
+        <button
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Flag className="h-3.5 w-3.5" />
+          Report an issue with this trail
+        </button>
+      ) : (
+        <div className="bg-card rounded-xl shadow-card p-6">
+          <h3 className="font-display text-lg text-foreground mb-4 flex items-center gap-2">
+            <Flag className="h-5 w-5 text-muted-foreground" />
+            Report an issue
+          </h3>
+
+          <div className="space-y-4">
+            {/* Issue type */}
+            <div className="space-y-2">
+              {ISSUE_TYPES.map((type) => (
+                <label
+                  key={type.value}
+                  className="flex items-center gap-3 cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name="issue_type"
+                    value={type.value}
+                    checked={issueType === type.value}
+                    onChange={() => setIssueType(type.value)}
+                    className="accent-primary"
+                  />
+                  <span className="text-sm text-foreground">{type.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {/* Description */}
+            <textarea
+              placeholder="Tell us what's wrong..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
+
+            {/* Email */}
+            <Input
+              type="email"
+              placeholder="Your email (optional — for follow-up)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="text-xs placeholder:text-xs"
+            />
+
+            {/* Actions */}
+            <div className="flex gap-3">
+              <Button
+                size="sm"
+                onClick={handleSubmit}
+                disabled={!issueType || submitting}
+              >
+                {submitting ? "Submitting..." : "Submit report"}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

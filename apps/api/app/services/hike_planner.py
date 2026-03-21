@@ -13,13 +13,7 @@ logger = logging.getLogger(__name__)
 TOP_N = 3
 LLM_REQUEST_COUNT = 5  # ask for more than TOP_N to have a buffer for geocoding failures
 
-# Images rotated by difficulty
-_IMAGES_BY_DIFFICULTY: dict[str, str] = {
-    "Easy": "/images/trail-forest-waterfall.jpg",
-    "Moderate": "/images/trail-alpine-lake.jpg",
-    "Challenging": "/images/trail-mountain-sunset.jpg",
-}
-_DEFAULT_IMAGE = "/images/trail-alpine-lake.jpg"
+_DEFAULT_IMAGE = "/images/tree-pic.jpg"
 
 
 def _slugify(name: str) -> str:
@@ -83,7 +77,7 @@ def _recommendation_to_trail(
         elevation=_format_elevation(rec.elevation_gain_m),
         duration=_format_duration(rec.estimated_hours),
         difficulty=rec.difficulty,
-        image=photo.url if photo else _IMAGES_BY_DIFFICULTY.get(rec.difficulty, _DEFAULT_IMAGE),
+        image=photo.url if photo else _DEFAULT_IMAGE,
         description=rec.description,
         why_fits=rec.why_fits,
         safety_notes=rec.safety_notes,
@@ -181,6 +175,15 @@ async def _llm_pipeline(request: PlanRequest) -> tuple[list[Trail], list[TrailRe
     tasks = [_geocode_route_and_photo(rec, near_lat, near_lon) for rec in recs]
     results = await asyncio.gather(*tasks)
 
+    # Dedup photos: if the same URL appears for multiple trails, it's generic junk
+    photo_urls: dict[str, int] = {}
+    for _, _, _, photo in results:
+        if photo and photo.url:
+            photo_urls[photo.url] = photo_urls.get(photo.url, 0) + 1
+    duplicate_photo_urls = {url for url, count in photo_urls.items() if count > 1}
+    if duplicate_photo_urls:
+        logger.info("Rejecting %d duplicate photo URL(s) shared across trails", len(duplicate_photo_urls))
+
     # Separate trails with maps from those without
     mapped_trails: list[Trail] = []
     unmapped_trails: list[Trail] = []
@@ -188,6 +191,10 @@ async def _llm_pipeline(request: PlanRequest) -> tuple[list[Trail], list[TrailRe
     for i, rec in enumerate(recs):
         start_wp, dest_wp, route, photo = results[i]
         has_map = dest_wp is not None and route is not None and len(route) >= 2
+
+        # Reject duplicate photos (same image for multiple trails = not trail-specific)
+        if photo and photo.url in duplicate_photo_urls:
+            photo = None
 
         if has_map:
             mapped_trails.append(

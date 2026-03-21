@@ -37,6 +37,11 @@ const TrailCard = ({ trail, onSave, saved }: TrailCardProps) => {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
+        {!trail.image_attribution && (
+          <div className="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm rounded px-2 py-1">
+            <p className="text-[10px] text-white/70">Illustrative photo</p>
+          </div>
+        )}
         <div className="absolute top-3 right-3">
           <button
             onClick={(e) => { e.stopPropagation(); onSave?.(trail.id); }}
