@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Compass, Map, Bookmark } from "lucide-react";
+import { Compass, Map, Bookmark, MessageCircle } from "lucide-react";
 
 const steps = [
   { icon: Compass, title: "Describe your ideal hike", description: "Pick a location, set your available time, and describe what you're looking for in your own words." },
@@ -8,11 +8,38 @@ const steps = [
   { icon: Bookmark, title: "Save and explore", description: "Save your favorite recommendations and ask follow-up questions about any trail." },
 ];
 
-const exampleHikes = [
-  { name: "Alpine Lake Hike", image: "/images/trail-alpine-lake.jpg", location: "Swiss Alps", difficulty: "Moderate" },
-  { name: "Forest Waterfall Trail", image: "/images/trail-forest-waterfall.jpg", location: "Interlaken", difficulty: "Easy" },
-  { name: "Mountain Ridge Sunset", image: "/images/trail-mountain-sunset.jpg", location: "Lucerne", difficulty: "Challenging" },
+const exampleQueries = [
+  {
+    query: "Easy family hike near Sinaia, max 3 hours, kid-friendly with a waterfall",
+    trailName: "Sinaia – Cascada Urlătoarea",
+    difficulty: "Easy",
+    distance: "~5 km",
+    duration: "~2 hours",
+    description: "A gentle forest walk leading to one of Romania's most accessible waterfalls, perfect for families with children.",
+  },
+  {
+    query: "I want a hike with great views from Azuga. What is the most accessible peak where I can see the Bucegi Mountains?",
+    trailName: "Azuga – Clăbucetul Taurului – Azuga",
+    difficulty: "Moderate",
+    distance: "~10 km",
+    duration: "~5 hours",
+    description: "One of the most accessible summits from Azuga, offering a stunning panorama over the Bucegi massif, the Prahova Valley, and the surrounding ridges.",
+  },
+  {
+    query: "A scenic day hike in the Dolomites with dramatic rock formations and alpine views, starting from a rifugio",
+    trailName: "Rifugio Auronzo – Tre Cime di Lavaredo Loop",
+    difficulty: "Moderate",
+    distance: "~10 km",
+    duration: "~4 hours",
+    description: "One of the most iconic hikes in the Alps. The loop around the Tre Cime offers jaw-dropping views of towering limestone spires and vast alpine meadows.",
+  },
 ];
+
+const difficultyColor: Record<string, string> = {
+  Easy: "text-primary",
+  Moderate: "text-accent",
+  Challenging: "text-destructive",
+};
 
 export default function Landing() {
   return (
@@ -68,29 +95,44 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Example hikes */}
+      {/* Example queries */}
       <section className="py-24 px-6 bg-muted/30">
-        <div className="container mx-auto max-w-5xl">
-          <h2 className="text-3xl md:text-4xl font-display text-center text-foreground mb-16">
-            Example hikes
+        <div className="container mx-auto max-w-3xl">
+          <h2 className="text-3xl md:text-4xl font-display text-center text-foreground mb-4">
+            See what our AI can do
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {exampleHikes.map((hike) => (
-              <div key={hike.name} className="bg-card rounded-xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 group">
-                <div className="h-56 overflow-hidden">
-                  <img
-                    src={hike.image}
-                    alt={hike.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                  />
+          <p className="text-center text-muted-foreground mb-16">
+            Real examples of what you can ask — and what you get back.
+          </p>
+          <div className="space-y-6">
+            {exampleQueries.map((example, i) => (
+              <div key={i} className="bg-card rounded-xl shadow-card overflow-hidden">
+                {/* Query */}
+                <div className="px-6 pt-5 pb-4 border-b border-border">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <MessageCircle className="h-4 w-4 text-primary" />
+                    </div>
+                    <p className="text-sm text-foreground italic leading-relaxed">"{example.query}"</p>
+                  </div>
                 </div>
-                <div className="p-5">
-                  <h3 className="font-display text-lg text-card-foreground mb-1">{hike.name}</h3>
-                  <p className="text-sm text-muted-foreground">{hike.location} · {hike.difficulty}</p>
+                {/* Result */}
+                <div className="px-6 py-5">
+                  <h3 className="font-display text-lg text-foreground mb-1">{example.trailName}</h3>
+                  <div className="flex flex-wrap gap-3 text-sm text-muted-foreground mb-3">
+                    <span className={`font-medium ${difficultyColor[example.difficulty]}`}>{example.difficulty}</span>
+                    <span>{example.distance}</span>
+                    <span>{example.duration}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{example.description}</p>
                 </div>
               </div>
             ))}
+          </div>
+          <div className="text-center mt-12">
+            <Button size="lg" asChild>
+              <Link href="/plan">Try it yourself</Link>
+            </Button>
           </div>
         </div>
       </section>

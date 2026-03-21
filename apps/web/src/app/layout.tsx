@@ -5,8 +5,8 @@ import Footer from "@/components/Footer";
 import Providers from "@/components/Providers";
 
 export const metadata: Metadata = {
-  title: "AI Hike Planner",
-  description: "Plan your perfect hike with AI-powered recommendations",
+  title: "Lamonte — AI Hiking Guide",
+  description: "Describe your ideal hike and let AI find the perfect trails for you.",
 };
 
 export default function RootLayout({

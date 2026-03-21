@@ -9,7 +9,7 @@ const Footer = () => {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Mountain className="h-5 w-5 text-primary" />
-              <span className="font-display text-lg text-foreground">AI Hike Planner</span>
+              <span className="font-display text-lg text-foreground">Lamonte</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Your personal AI hiking assistant. Discover trails tailored to your preferences.
@@ -33,7 +33,7 @@ const Footer = () => {
           </div>
         </div>
         <div className="mt-10 pt-6 border-t border-border text-center">
-          <p className="text-xs text-muted-foreground">© 2026 AI Hike Planner. Built with love for the trails.</p>
+          <p className="text-xs text-muted-foreground">© 2026 Lamonte. Built with love for the trails.</p>
         </div>
       </div>
     </footer>

@@ -16,7 +16,7 @@ export default function Planner() {
   const router = useRouter();
   const [location, setLocation] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number }>({ lat: 44.4268, lon: 26.1025 }); // Bucharest default
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lon: number }>({ lat: 45.4444, lon: 25.5693 }); // Azuga default
   const [maxDrive, setMaxDrive] = useState("");
   const [time, setTime] = useState("");
   const [difficulty, setDifficulty] = useState("");
@@ -184,7 +184,7 @@ export default function Planner() {
                   </Label>
                   <textarea
                     id="free-text"
-                    placeholder="e.g. I want a moderate loop hike with great mountain views, not too exposed. I'd love to reach a peak or a viewpoint. Starting and returning to the same place."
+                    placeholder="e.g. I want a moderate hike to a peak with great views, starting and ending in Azuga. I'd prefer a trail that's not too exposed. What's the best option?"
                     value={freeText}
                     onChange={(e) => setFreeText(e.target.value)}
                     rows={4}

@@ -38,7 +38,7 @@ const Navbar = () => {
       <div className="container mx-auto px-6 h-16 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <Mountain className="h-6 w-6 text-primary" />
-          <span className="font-display text-xl text-foreground">AI Hike Planner</span>
+          <span className="font-display text-xl text-foreground">Lamonte</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-8">
