@@ -60,6 +60,8 @@ You receive the user's hiking preferences and must recommend exactly 5 real hiki
 - extensions: optional add-ons if the hiker has more time (e.g., "Continue to Cazacu Peak — adds ~50 min with panoramic views"). If none, use an empty list.
 - start_point: geocodable name of where the hike starts. Format: "Town, Region, Country" (e.g., "Azuga, Prahova, Romania")
 - destination_point: geocodable name of the main destination (peak, cabin, lake, etc.). Use the CORRECT administrative location, not the starting town. Use LOCAL names. Include elevation if known. Format: "Landmark (elevation), NearestTown, Region, Country" (e.g., "Clăbucetul Azugii (1589m), Azuga, Prahova, Romania" or "Vârful Baiu Mare (1923m), Sinaia, Prahova, Romania")
+- destination_lat: approximate latitude of the destination (decimal degrees, e.g., -49.3317). Must be your best estimate of the actual geographic feature, NOT the nearest town.
+- destination_lon: approximate longitude of the destination (decimal degrees, e.g., -72.9944). Must be your best estimate of the actual geographic feature, NOT the nearest town.
 - mountain_range: the mountain range or massif this trail is in (e.g., "Munții Baiului", "Munții Bucegi", "Zugspitze Massif"). Use the local name.
 """
 
@@ -118,6 +120,8 @@ Recommend exactly 5 hiking trails. Respond with a JSON object in this exact form
       "extensions": ["Continue to Cazacu Peak — adds ~50 min with panoramic views"],
       "start_point": "Azuga, Prahova, Romania",
       "destination_point": "Clăbucetul Azugii, Azuga, Prahova, Romania",
+      "destination_lat": 45.4567,
+      "destination_lon": 25.5234,
       "mountain_range": "Munții Baiului"
     }}
   ]
@@ -155,6 +159,8 @@ class TrailRecommendation:
         extensions: list[str],
         start_point: str,
         destination_point: str,
+        destination_lat: float | None,
+        destination_lon: float | None,
         mountain_range: str,
     ):
         self.name = name
@@ -174,6 +180,8 @@ class TrailRecommendation:
         self.extensions = extensions
         self.start_point = start_point
         self.destination_point = destination_point
+        self.destination_lat = destination_lat
+        self.destination_lon = destination_lon
         self.mountain_range = mountain_range
 
 
@@ -214,6 +222,8 @@ def _parse_recommendation(data: dict) -> TrailRecommendation | None:
         extensions=data.get("extensions", []),
         start_point=data.get("start_point", ""),
         destination_point=data.get("destination_point", ""),
+        destination_lat=data.get("destination_lat"),
+        destination_lon=data.get("destination_lon"),
         mountain_range=data.get("mountain_range", ""),
     )
 

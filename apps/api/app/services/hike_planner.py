@@ -119,14 +119,49 @@ async def _geocode_route_and_photo(
 
     async def _geocode_dest():
         if not rec.destination_point:
+            # No geocodable name, but LLM provided coordinates — use those directly
+            if rec.destination_lat is not None and rec.destination_lon is not None:
+                logger.info("Dest using LLM coords (no name): (%s, %s)", rec.destination_lat, rec.destination_lon)
+                return WaypointModel(name=rec.name, lat=rec.destination_lat, lon=rec.destination_lon)
             return None
         try:
             result = await geocode_destination(rec.destination_point, near_lat, near_lon)
             if result:
-                logger.info("Dest geocoded: '%s' → (%s, %s)", rec.destination_point, result[1], result[2])
-                return WaypointModel(name=result[0], lat=result[1], lon=result[2])
+                geo_lat, geo_lon = result[1], result[2]
+                # Validate: if LLM provided coords, check geocoded result isn't wildly off
+                if rec.destination_lat is not None and rec.destination_lon is not None:
+                    geo_dist = _haversine_km(geo_lat, geo_lon, rec.destination_lat, rec.destination_lon)
+                    # Also check if geocoded dest is suspiciously close to start (same town)
+                    start_dist = _haversine_km(geo_lat, geo_lon, near_lat, near_lon) if near_lat != 0 else 999
+                    llm_start_dist = _haversine_km(rec.destination_lat, rec.destination_lon, near_lat, near_lon) if near_lat != 0 else 999
+
+                    if geo_dist > 15 and llm_start_dist > 2:
+                        logger.warning(
+                            "Dest geocoded to %.1fkm from LLM coords — using LLM coords. "
+                            "Geocoded: (%.4f,%.4f), LLM: (%.4f,%.4f)",
+                            geo_dist, geo_lat, geo_lon, rec.destination_lat, rec.destination_lon,
+                        )
+                        return WaypointModel(name=result[0], lat=rec.destination_lat, lon=rec.destination_lon)
+
+                    if start_dist < 1 and llm_start_dist > 2:
+                        logger.warning(
+                            "Dest geocoded inside start town (%.1fkm) — using LLM coords. "
+                            "Geocoded: (%.4f,%.4f), LLM: (%.4f,%.4f)",
+                            start_dist, geo_lat, geo_lon, rec.destination_lat, rec.destination_lon,
+                        )
+                        return WaypointModel(name=result[0], lat=rec.destination_lat, lon=rec.destination_lon)
+
+                logger.info("Dest geocoded: '%s' → (%s, %s)", rec.destination_point, geo_lat, geo_lon)
+                return WaypointModel(name=result[0], lat=geo_lat, lon=geo_lon)
         except Exception:
             logger.exception("Dest geocoding crashed for '%s'", rec.destination_point)
+
+        # Geocoding failed entirely — fall back to LLM coordinates
+        if rec.destination_lat is not None and rec.destination_lon is not None:
+            dest_name = rec.destination_point.split(",")[0].strip()
+            logger.info("Dest geocoding failed, using LLM coords: '%s' → (%s, %s)", dest_name, rec.destination_lat, rec.destination_lon)
+            return WaypointModel(name=dest_name, lat=rec.destination_lat, lon=rec.destination_lon)
+
         logger.warning("Dest NOT geocoded: '%s'", rec.destination_point)
         return None
 
